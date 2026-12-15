@@ -409,3 +409,38 @@ La versión exacta de Cobblemon se fijó con el ID de Modrinth `kF7CvxTo`. La p�
 - Verified successful run: workflow run `49545363357`, commit `35a99b5e5d699e6af070f601dacd4008c2b881c0`. The `Build mod` step completed successfully.
 - This confirms that the current foundation compiles in CI. It does **not** mean the scanner/research feature has been implemented or tested in Minecraft.
 - Current code remains an initialization-only Fabric entrypoint. Next milestone remains verifying the exact 1.7.3 client data and Pokédex GUI integration path before adding gameplay behavior.
+
+
+## Official 1.7.3 Pokédex GUI and client-sync investigation
+
+The official upstream 1.7.3 tag was inspected directly for `PokedexGUI.kt` and `ClientPokedexManager.kt`.
+
+### Verified in official upstream source
+
+- `PokedexGUI.updateTabInfoElement()` computes `canDisplay` using whether the selected form is in `CobblemonClient.clientPokedexData.getCaughtForms(selectedEntry)`.
+- `displaytabInfoElement()` uses the same caught-form gate to activate the tabs; the tab-arrow render check also uses caught forms.
+- When the gate passes, the GUI reads the species form's existing data directly: `pokedex`, `abilities`, `height`, `weight`, `baseScale`, `baseStats`, `riding`, and `drops`.
+- The moves tab branch is commented out in this GUI version, so moves must not be promised as part of the first implementation.
+- The official `ClientPokedexManager` is a `ClientInstancedPlayerData` that encodes/decodes species records and assigns the decoded manager to `CobblemonClient.clientPokedexData`. This confirms that the ordinary Pokédex UI is backed by a dedicated client-side mirror of player data.
+
+### Design decision refined
+
+A separate research record remains necessary: changing Cobblemon's caught-form records would falsify capture progress. The GUI integration should change only the *visibility predicate* so a detail form is eligible when either:
+1. Cobblemon reports that form as actually caught; or
+2. our add-on's player-specific research store reports that exact species/form as scanned.
+
+The caught icon, owned count, caught filters, and all Cobblemon capture records must remain untouched.
+
+### Sync-path caveat
+
+The official source also confirms the built-in `ClientPokedexManager` decoder constructs a packet specifically with the built-in `POKEDEX` type and replaces the built-in client Pokédex manager. Do not try to smuggle research flags into `SpeciesDexRecord` or overwrite Cobblemon's manager as a shortcut.
+
+A custom player-data type can use Cobblemon's extensible store-type registry and packet decoder route, but the GUI still needs a client-side lookup into that custom data. The packet's dynamic type decoder and client action path must be verified against the exact 1.7.3 artifact before implementation; the official GUI/ClientPokedexManager files are verified, while some packet-handler details currently have only corroborating source-mirror inspection.
+
+### Next implementation proof
+
+1. Verify the exact 1.7.3 scan event class/signature and its lifecycle timing from official source/artifact.
+2. Verify the exact client packet registration/decode path and add-on registration timing.
+3. Build a small proof-of-concept Mixin targeting only the GUI caught-form visibility predicate, backed by a read-only client research lookup.
+4. Keep server-authoritative scanning and persistence as a separate milestone; client UI must never be allowed to grant scan progress.
+5. Add tests for scanned-not-caught, caught-without-scan, per-form isolation, and two-player isolation.
