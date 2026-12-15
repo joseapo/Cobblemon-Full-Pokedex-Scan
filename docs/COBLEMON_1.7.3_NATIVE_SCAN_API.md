@@ -41,7 +41,22 @@ The native scanner's server-side flow:
 6. Emits `CobblemonEvents.POKEMON_SCANNED` with the player, resolved `PokedexEntityData`, and scanned entity.
 7. Continues the native scan feedback flow.
 
-This establishes that `POKEMON_SCANNED` is emitted after Cobblemon has already applied its own catch/encounter behavior. The add-on must not call those native methods again and must not use native encounter progress as its own scan state.
+The event is emitted after Cobblemon has already applied its own catch/encounter behavior. The add-on must not call those native methods again and must not use native encounter progress as its own scan state. The event is emitted on the successful completion path when `resolvePokemonScan()` returns non-null; the scanner's `getNewInformation(...)` result is used for feedback and is not a guard that suppresses the event.
+
+## Event subscription and current listener
+
+The Java interop subscription shape used by the implementation is:
+
+```java
+CobblemonEvents.POKEMON_SCANNED.subscribe(
+    Priority.NORMAL,
+    PokemonScanEventHandler::onPokemonScanned
+);
+```
+
+The callback returns `kotlin.Unit.INSTANCE`, matching Cobblemon's Kotlin reactive observable API. The listener is registered from the Fabric common initializer.
+
+Current code only validates that the event has a server player and emits a debug log with that player's UUID. It deliberately does **not** mutate scan progress yet. This is an integration smoke-test seam; progress writes must wait until the independent per-player data store and persistence lifecycle are ready.
 
 ## Integration rules for Full Pokedex Scan
 
@@ -55,11 +70,11 @@ This establishes that `POKEMON_SCANNED` is emitted after Cobblemon has already a
 - Do not modify Cobblemon's native CAUGHT flag, caught counters, filters, or Pokédex manager state.
 - Do not assume that the scan event proves the entity was wild; owned Pokémon can also pass through this scanner event, and the event exposes that fact via `isOwned()`.
 
-## Still to verify before implementation
+## Still to verify before progress writes
 
-- The exact Kotlin/Java subscription call shape for `POKEMON_SCANNED` in the project's selected Cobblemon dependency and mappings.
 - Whether all target entity implementations that should be scannable implement `ScannableEntity` in the same way.
 - Runtime behavior for disguise-based species/form presentation.
 - In-game test that the add-on records only the scanning player and persists the scan independently from the native Pokédex item.
+- The exact species resource ID and form identifier accessors to use as stable persistence keys.
 
-No scanner listener or gameplay code is implemented by this document alone.
+No progress persistence or Pokédex UI mutation is implemented by the listener yet.
