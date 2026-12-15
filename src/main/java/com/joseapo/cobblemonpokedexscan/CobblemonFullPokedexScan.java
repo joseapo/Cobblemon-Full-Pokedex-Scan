@@ -1,5 +1,6 @@
 package com.joseapo.cobblemonpokedexscan;
 
+import com.joseapo.cobblemonpokedexscan.data.PlayerProgressService;
 import com.joseapo.cobblemonpokedexscan.event.PokemonScanEventHandler;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ public final class CobblemonFullPokedexScan implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        PlayerProgressService.register();
         PokemonScanEventHandler.register();
         LOGGER.info("Cobblemon Full Pokedex Scan foundation initialized.");
     }
