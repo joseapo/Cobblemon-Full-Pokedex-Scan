@@ -953,29 +953,31 @@ El propósito principal de esta sección es evitar que el jugador tenga que cons
 **Criterio de aceptación:** al abrir los detalles de un Pokémon investigado, el jugador puede consultar sus multiplicadores defensivos y sus ventajas ofensivas sin salir de Minecraft. El cambio de idioma solo traduce los nombres y etiquetas; nunca altera los cálculos ni el progreso guardado.
 
 
-## Independencia entre investigación y captura: ambos órdenes (15 de diciembre de 2026)
+## Independencia entre investigación y captura: ambos caminos revelan información (15 de diciembre de 2026)
 
-La investigación y la captura son dos estados independientes por especie y forma. No deben modelarse como etapas excluyentes ni asumir que todo Pokémon capturado fue escaneado.
+La investigación mediante escaneo y la captura son estados distintos, pero **ambos deben permitir consultar la información completa del Pokémon**. Capturar sin escanear no debe dejar al jugador con una ficha incompleta: haberlo capturado también revela sus datos. La diferencia entre ambos caminos es el indicador de captura, no el nivel de información disponible.
 
 ### Comportamiento requerido
 
-- **Escanear y después capturar:** el escaneo habilita los detalles investigados; la captura añade además el indicador nativo de capturado.
-- **Capturar sin escanear:** la Pokédex debe mostrar el indicador de capturado, pero no debe conceder por ello la información adicional que solo revela el escaneo. Los detalles de investigación permanecen sin desbloquear hasta escanear esa especie/forma.
-- **Escanear y dejarlo ir:** la investigación queda registrada, pero el indicador de capturado permanece apagado.
-- **Escanear después de haberlo capturado:** se desbloquea la información investigada sin cambiar ni duplicar el estado de captura.
+- **Escanear y no capturar:** se desbloquea la información completa definida para la Pokédex ampliada; el Pokémon no aparece como capturado.
+- **Capturar sin escanear:** la captura desbloquea esa misma información completa y Cobblemon muestra el indicador nativo de capturado.
+- **Escanear y después capturar:** la información permanece disponible y se añade el estado de capturado.
+- **Capturar y después escanear:** la información ya disponible no se pierde ni se duplica; el estado de captura permanece activo.
+- **Capturar o escanear una forma:** no debe desbloquear automáticamente los datos de otra forma de la misma especie.
 
-### Regla de interfaz y datos
+### Regla de datos e interfaz
 
-La visibilidad de los detalles debe aceptar `capturado OR investigado` únicamente cuando se trate de mostrar información que ya corresponde a alguno de esos estados nativos o añadidos; sin embargo, la información adicional definida como exclusiva del escaneo debe seguir condicionada al estado de investigación. El indicador/icono de captura, los contadores, filtros y consultas de capturados deben depender exclusivamente del registro real de captura de Cobblemon.
+La disponibilidad de los detalles debe depender de la unión de dos condiciones: **forma investigada por escaneo OR forma capturada**. El indicador/icono de captura, los contadores, filtros y consultas de capturados deben depender exclusivamente del registro real de captura de Cobblemon.
 
-No se debe inferir investigación a partir de captura, ni captura a partir de investigación. Ambos indicadores deben poder coexistir y actualizarse en cualquier orden, sin que uno sobrescriba al otro.
+No se debe convertir un escaneo en captura ni simular una captura para desbloquear detalles. Tampoco se debe exigir escaneo adicional a quien ya capturó legítimamente el Pokémon. Ambos caminos habilitan la misma información, pero solo la captura activa el estado de capturado.
 
 ### Pruebas de aceptación obligatorias
 
-1. Capturar una especie/forma sin escanearla: aparece como capturada, pero la investigación adicional sigue pendiente.
-2. Escanear esa misma especie/forma posteriormente: se muestran los detalles investigados y el indicador de captura continúa activo.
-3. Escanear una especie/forma y no capturarla: aparecen los detalles investigados, pero no el indicador de captura.
-4. Capturar otra especie/forma sin escanearla: no se desbloquea la investigación de la primera ni de ninguna otra.
-5. Repetir ambos órdenes con formas regionales distintas y comprobar que el progreso no se mezcla.
+1. Escanear una especie/forma sin capturarla: aparecen los detalles completos y no aparece como capturada.
+2. Capturar una especie/forma sin escanearla: aparecen esos mismos detalles completos y sí aparece como capturada.
+3. Escanear y luego capturar: la información permanece y el indicador de captura se activa.
+4. Capturar y luego escanear: no se pierde información, no se duplica el progreso y el indicador de captura permanece activo.
+5. Repetir ambos caminos con formas regionales distintas y comprobar que el progreso no se mezcla.
+6. Confirmar que capturar una forma no revela automáticamente los detalles de otra forma no capturada ni escaneada.
 
-**Principio:** investigar responde «¿qué sé de este Pokémon?»; capturar responde «¿lo conseguí?». La Pokédex debe contestar ambas preguntas por separado.
+**Principio:** escanear o capturar permite conocer al Pokémon; únicamente capturarlo permite marcarlo como capturado.
