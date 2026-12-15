@@ -870,3 +870,26 @@ El método `combinedWith(other)` clona la entrada y combina las formas comparand
 Antes de escribir el Mixin, comprobar el flujo de codificación/decodificación de `PokedexEntry` y `PokedexForm` y la resolución de las formas aparentes del evento de escaneo contra el mismo JAR. Después definir una función de resolución única que transforme el evento del servidor y la selección de UI en la misma clave canónica, con pruebas de colisión/ambigüedad y variantes cosméticas.
 
 **Estado:** bytecode de ambas clases inspeccionado directamente en el artefacto de diagnóstico de la versión objetivo. No hay todavía implementación de gameplay, Mixin ni persistencia de investigación.
+
+
+## Tratamiento de Pokémon shiny escaneados (15 de diciembre de 2026)
+
+### Modelo nativo observado
+
+La investigación del modelo de registros de Cobblemon 1.7.3 indica que `FormDexRecord` separa el nivel de conocimiento (`NONE`, `ENCOUNTERED`, `CAUGHT`) de los estados shiny observados y los géneros observados. El flujo nativo del escáner para Pokémon salvajes llama a `PokedexManager.encounter(PokedexEntityData)`; el flujo de captura/obtención usa `obtain(Pokemon)`.
+
+Por tanto, el dato de shiny observado pertenece al registro nativo de la Pokédex del jugador y no debe representarse convirtiendo el conocimiento a `CAUGHT`. El addon no debe duplicar ese dato en su almacén de investigación si Cobblemon ya lo conserva correctamente.
+
+### Requisitos de comportamiento
+
+- Escanear un Pokémon shiny debe conservar la observación shiny en el registro del jugador, si el flujo nativo de Cobblemon la registra.
+- El escaneo no debe elevar el conocimiento a `CAUGHT`, modificar contadores de captura ni simular una captura.
+- La investigación completa del addon y la observación shiny nativa son datos relacionados pero distintos: la primera permite mostrar detalles; la segunda registra una variación observada.
+- Los datos deben permanecer aislados por jugador.
+- El caso debe probarse tanto con shiny salvaje como con Pokémon normal, y después de desconexión/reinicio.
+
+### Límite de verificación
+
+La separación de campos de `FormDexRecord` y el comportamiento de `encountered` se identificaron en el análisis de fuente de Cobblemon 1.7.3; esa clase y su ruta exacta de mutación shiny todavía no están incluidas en el artefacto de bytecode inspeccionado directamente en esta sesión. Por ello, aún no se afirma que el shiny de un escaneo se haya probado funcionalmente contra el binario objetivo.
+
+**Próximo paso:** ampliar el diagnóstico del JAR oficial para inspeccionar `FormDexRecord`, `PokedexManager.encounter(PokedexEntityData)` y la extracción de variaciones shiny desde `PokedexEntityData`; después añadir una prueba de integración para shiny escaneado sin captura.
