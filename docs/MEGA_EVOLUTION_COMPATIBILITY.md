@@ -5,25 +5,41 @@
 - Minecraft 1.21.1
 - Fabric
 - Cobblemon 1.7.3
-- Optional add-on: Cobblemon: Mega Showdown (a Fabric release explicitly lists Cobblemon 1.7.3 compatibility).
+- Optional add-on: Cobblemon: Mega Showdown. Its Fabric project has builds targeting Cobblemon 1.7.3.
 
 ## Pokédex identity rule
 
 A Mega Evolution is not a new Pokémon species and must not create a second caught-history entry. Mega Charizard X and Mega Charizard Y remain registered under Charizard's species identity.
 
-Mega Evolution is treated as a temporary battle transformation, not as a separate permanent Pokédex capture. The original Pokémon's caught state and research progress remain unchanged when the battle form changes or reverts.
+Mega Evolution is a battle transformation, not a separate permanent Pokédex capture. The original Pokémon's caught state and research progress remain unchanged when the battle form changes or reverts.
+
+## Findings from Mega Showdown source
+
+The inspected Mega Showdown implementation:
+
+- Subscribes to Cobblemon's `CobblemonEvents.MEGA_EVOLUTION`.
+- Handles the event using `event.getPokemon().getEntity().getPokemon()`.
+- Applies the transformation through `Effect.applyEffectsBattle(...)`.
+- Applies aspects/properties through `AspectUtils.applyAspects` and `AspectUtils.applyProperties`.
+- Stores battle-revert data and applies it when the battle transformation ends.
+- Defines `mega_evolution` as an aspect feature, with choices such as `mega`, `mega_x`, and `mega_y`.
+- Uses the original Pokémon species as its species identity; the Mega aspect is additional form state, not a new species record.
+
+This means the add-on does not require a separate Pokédex species identity or a duplicate caught entry.
 
 ## Type effectiveness rule
 
-Battle calculations must use the Pokémon's currently active battle form/types when those are exposed by Cobblemon or the installed add-on. This is separate from the stable species identity used for caught history and research keys.
+Battle calculations must use the Pokémon's currently active form/types, not a localized display name or a hardcoded Mega lookup table.
 
-Do not infer the active Mega form from localized display names. Use stable species/form/aspect identifiers and the actual active form data.
+Cobblemon 1.7.3 exposes a Pokémon's active types through its form-backed `Pokemon.types` API. Mega Showdown applies its transformation through Pokémon aspects. The integration point to verify in an in-game integration test is that the active form's type overrides are reflected by `Pokemon.types` while the Mega aspect is active and that the original types return after reversion.
+
+Do not yet claim that every Mega Showdown datapack entry has been verified for correct type overrides. The source path for applying aspects is confirmed; the live runtime result still needs an integration test.
 
 ## Compatibility boundary
 
-Cobblemon: Mega Showdown publishes Fabric builds for Minecraft 1.21.1 / Cobblemon 1.7.3. This confirms that Mega Evolution is a realistic optional-addon scenario for the target environment.
+The base Pokédex mod must work without Mega Showdown installed. No hard dependency on Mega Showdown classes, event types, or persistent-data keys should be introduced.
 
-The exact 1.7.3 add-on implementation (how it applies/reverts Mega aspects and exposes active battle types) has not yet been inspected at bytecode/source level. Therefore no add-on-specific event hook, aspect key, or form lookup is assumed here.
+If optional-addon integration is later needed, prefer Cobblemon's public battle/form APIs and runtime form data. Avoid directly depending on Mega Showdown's private `is_mega` persistent-data key.
 
 ## Required future tests
 
