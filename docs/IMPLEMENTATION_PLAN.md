@@ -592,3 +592,15 @@ Se pudieron abrir directamente varios archivos raw del tag oficial `1.7.3` en Gi
 5. La sincronización al cliente debe seguir siendo privada para el jugador propietario. La ruta exacta de decoder/paquete todavía requiere verificación independiente.
 
 **Alcance de esta verificación:** se inspeccionaron directamente los archivos oficiales `PokemonScannedEvent.kt`, `FinishScanningHandler.kt`, `PokedexEntityData.kt`, `ScannableEntity.kt`, `PlayerInstancedDataStoreTypes.kt` y `PlayerInstancedDataStoreManager.kt` del tag 1.7.3. No se descargó ni inspeccionó el JAR binario Modrinth `kF7CvxTo`, no se compiló un listener y no se añadió lógica de gameplay. La verificación de firmas contra el JAR y la integración cliente siguen pendientes.
+
+
+### Interfaces de datos por jugador verificadas en upstream (ampliación)
+
+También se inspeccionaron los archivos oficiales `InstancedPlayerData.kt`, `PlayerInstancedDataFactory.kt` y `PlayerInstancedDataStoreType.kt` del tag 1.7.3:
+
+- `InstancedPlayerData` exige un UUID de propietario y `toClientData()`, que convierte el modelo del servidor a su representación cliente.
+- `PlayerInstancedDataFactory` define explícitamente `setup`, `getForPlayer` por jugador/UUID, `saveAll`, `saveSingle`, `onPlayerDisconnect` y `sendToPlayer`.
+- `PlayerInstancedDataStoreType` recibe un decoder que construye `SetClientPlayerDataPacket`, una acción `afterDecodeAction` y una acción incremental opcional.
+- Esto confirma que el contrato del modelo/factory/representación cliente está definido en el código oficial. No equivale a confirmar que todos los detalles sean API estable ni que el registro tardío de una factory externa sea seguro; esas cuestiones siguen pendientes.
+
+La arquitectura de un registro separado por UUID tiene ahora un contrato técnico concreto al que apuntar. La persistencia resistente a fallos y la política de guardado propio siguen siendo responsabilidad del addon, no una garantía automática de la factory.
