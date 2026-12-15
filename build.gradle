@@ -28,6 +28,10 @@ dependencies {
     // Exact Cobblemon 1.7.3 Fabric artifact for Minecraft 1.21.1.
     modImplementation "maven.modrinth:MdwFAVRL:${cobblemon_version}"
 
+    // Cobblemon exposes Kotlin Function1/Unit types in its Java-visible event API.
+    // The Kotlin runtime is supplied by Cobblemon at game runtime; this is compile-only.
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
+
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.0"
 }
 
@@ -56,6 +60,6 @@ java {
 
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}" }
+        rename { "${it}_${project.archivesName.get()}" }
     }
 }
