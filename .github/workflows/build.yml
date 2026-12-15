@@ -1,12 +1,9 @@
-name: Build
+name: Build and Cobblemon API diagnostics
 
 on:
   push:
     branches:
-      - feature/pokedex-scan-foundation
-  pull_request:
-    branches:
-      - feature/pokedex-scan-foundation
+      - diagnostic/cobblemon-1.7.3-bytecode
   workflow_dispatch:
 
 jobs:
@@ -29,3 +26,40 @@ jobs:
 
       - name: Build mod
         run: gradle build --no-daemon
+
+      - name: Inspect resolved Cobblemon 1.7.3 bytecode
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="$(find "$HOME/.gradle/caches" -type f -name '*.jar' | grep -i 'cobblemon' | grep -E '1\.7\.3|kF7CvxTo' | head -n 1 || true)"
+          if [[ -z "$JAR" ]]; then
+            echo "Could not locate resolved Cobblemon 1.7.3 jar in Gradle cache."
+            find "$HOME/.gradle/caches" -type f -name '*.jar' | grep -i cobblemon | head -n 30 || true
+            exit 1
+          fi
+          mkdir -p diagnostics
+          echo "Resolved jar: $JAR" | tee diagnostics/artifact.txt
+          sha256sum "$JAR" | tee -a diagnostics/artifact.txt
+          CLASSES=(
+            com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
+            com.cobblemon.mod.common.pokemon.FormData
+            com.cobblemon.mod.common.pokemon.Species
+            com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
+            com.cobblemon.mod.common.api.storage.player.client.ClientPokedexManager
+            com.cobblemon.mod.common.api.events.pokedex.scanning.PokemonScannedEvent
+            com.cobblemon.mod.common.net.messages.client.SetClientPlayerDataPacket
+          )
+          for CLASS in "${CLASSES[@]}"; do
+            {
+              echo
+              echo "===== $CLASS ====="
+              javap -classpath "$JAR" -p -s "$CLASS" || true
+            } >> diagnostics/javap.txt 2>&1
+          done
+
+      - name: Upload Cobblemon diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobblemon-1.7.3-bytecode-diagnostics
+          path: diagnostics/
+          if-no-files-found: error
