@@ -604,3 +604,41 @@ También se inspeccionaron los archivos oficiales `InstancedPlayerData.kt`, `Pla
 - Esto confirma que el contrato del modelo/factory/representación cliente está definido en el código oficial. No equivale a confirmar que todos los detalles sean API estable ni que el registro tardío de una factory externa sea seguro; esas cuestiones siguen pendientes.
 
 La arquitectura de un registro separado por UUID tiene ahora un contrato técnico concreto al que apuntar. La persistencia resistente a fallos y la política de guardado propio siguen siendo responsabilidad del addon, no una garantía automática de la factory.
+
+
+## Verificación del contrato de persistencia y sincronización del almacén (15 de diciembre de 2026)
+
+Se inspeccionaron directamente en el tag oficial 1.7.3 `CachedPlayerDataStoreFactory.kt`, `PlayerDataStoreBackend.kt`, `InstancedPlayerData.kt`, `PlayerInstancedDataStoreTypes.kt`, `PlayerInstancedDataStoreManager.kt` y `Cobblemon.kt`.
+
+### Lo que el código oficial permite
+
+- El registro de tipos (`PlayerInstancedDataStoreTypes.types`) es mutable y `register(type)` inserta el tipo por su `ResourceLocation`. El decoder del tipo es parte del objeto registrado.
+- `InstancedPlayerData` define la propiedad `uuid` y `toClientData()`. Es el contrato de datos propiedad de un jugador.
+- `PlayerDataStoreBackend` define `load(UUID)`, `save(data)` y `setup(server)`. Esto permite que el addon controle el formato y la política de persistencia.
+- `CachedPlayerDataStoreFactory` mantiene un mapa de datos por UUID. `getForPlayer` carga el backend si el jugador no está en caché; `onPlayerDisconnect` guarda y luego expulsa la entrada; `sendToPlayer` convierte los datos a representación cliente y envía `SetClientPlayerDataPacket` al jugador destinatario.
+- `PlayerInstancedDataStoreManager.syncAllToPlayer` recorre las factories registradas, así que una factory añadida antes de la sincronización de entrada puede participar en el flujo normal de datos del jugador.
+- En `Cobblemon.kt`, el callback `DATA_SYNCHRONIZED` llama a `playerDataManager.syncAllToPlayer(player)`. Durante `SERVER_STARTING` se crea el manager y se configuran las factories integradas. El callback `SERVER_STARTED` ocurre después de esa fase de inicialización y antes del primer tick del servidor; es una ventana candidata para preparar nuestra factory antes de que un jugador pueda completar su sincronización de entrada.
+- En el cierre, Cobblemon llama a `saveAllStores()` desde `SERVER_STOPPED` y después apaga su propio `saveExecutor`. La caché de la factory conserva las entradas incluso si los jugadores ya fueron desconectados, salvo que la propia factory las haya expulsado.
+
+### Precauciones importantes descubiertas
+
+- `CachedPlayerDataStoreFactory.saveAll()` itera la caché y llama a `backend.save(data)` directamente; el método no implementa por sí mismo escritura asíncrona ni snapshots inmutables. No debemos asumir que Cobblemon resuelve nuestras garantías de concurrencia.
+- `onPlayerDisconnect` guarda antes de quitar la entrada de la caché. Nuestro backend debe capturar un snapshot seguro y confirmar/reintentar la escritura sin perder una versión más reciente.
+- La factory debe ejecutar explícitamente `setup(server)` antes de registrarse mediante `setFactory`, porque `setFactory` solo añade la asociación y no configura la factory.
+- La tarea periódica del manager continúa limitada a `GENERAL` y `POKEDEX`. El tipo personalizado necesita un guardado periódico propio.
+- El guardado final de Cobblemon ocurre en `SERVER_STOPPED`, después de descargar jugadores y mundos. Puede servir como última llamada a `saveAll()` sobre los datos que sigan en caché, pero nuestro propio cierre seguro debe iniciar antes, durante `SERVER_STOPPING`, y drenar las escrituras pendientes con resultado comprobado.
+- El paquete `SetClientPlayerDataPacket` y su decoder exacto todavía no se han podido inspeccionar directamente en upstream desde esta sesión. La ruta de sincronización de alto nivel sí está confirmada; la implementación concreta de `ClientInstancedPlayerData` y la recepción del paquete siguen pendientes.
+
+### Diseño provisional más concreto
+
+Usar el contrato de Cobblemon para identidad, caché y entrega privada al jugador, pero mantener el backend y el coordinador de escrituras bajo control del addon:
+
+1. Registrar el tipo cliente/servidor durante la inicialización común, antes de que pueda llegar un paquete.
+2. En `SERVER_STARTED`, construir el backend, llamar a `factory.setup(server)` y registrar la factory en `Cobblemon.playerDataManager`.
+3. Mantener registros del servidor por UUID y claves estables especie/forma.
+4. En cada escaneo aceptado, actualizar el modelo en el hilo del servidor y encolar un snapshot inmutable con revisión monotónica.
+5. Enviar al cliente solo el snapshot de su jugador mediante el contrato de datos cliente; la GUI consulta esa copia, pero nunca puede escribir progreso.
+6. Ejecutar guardado periódico propio y guardado por desconexión; iniciar flush en `SERVER_STOPPING`. Mantener `backend.save` idempotente para la llamada final de `saveAllStores()` de Cobblemon.
+7. No reutilizar sin cambios `CachedPlayerDataStoreFactory` si no podemos garantizar la seguridad de sus snapshots/escrituras; una factory propia puede implementar el mismo contrato con caché y cola ordenada.
+
+**Estado:** contrato oficial de factory/backend y envío por jugador verificado en el tag 1.7.3. La sincronización de alto nivel queda respaldada por `DATA_SYNCHRONIZED` y `syncAllToPlayer`. Aún no se ha compilado la implementación del addon ni se ha inspeccionado el binario JAR exacto. La API del paquete cliente y el punto de integración del Mixin siguen pendientes.
