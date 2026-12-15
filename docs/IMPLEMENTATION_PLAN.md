@@ -471,3 +471,19 @@ Requisito funcional confirmado: el idioma elegido por cada jugador solo cambia l
 6. Repetir con dos jugadores que usen idiomas distintos en el mismo servidor: cada jugador debe ver la interfaz en su idioma, sin mezclar ni alterar sus progresos.
 
 Este requisito forma parte de la arquitectura y de los criterios de aceptación; todavía no hay implementación multidioma ni pruebas ejecutadas porque la lógica de juego aún no se ha añadido.
+
+
+## Continuación de verificación de API (15 de diciembre de 2026)
+
+Se intentó cerrar la verificación pendiente de `PokemonScannedEvent`, `FinishScanningHandler` y `SetClientPlayerDataPacket` directamente contra la etiqueta oficial 1.7.3. Las rutas raw de GitLab no fueron accesibles desde la herramienta de consulta en esta sesión y la búsqueda indexada no devolvió esos archivos. Tampoco se encontraron las rutas equivalentes bajo las ubicaciones inicialmente probadas en el espejo de GitHub; no se debe interpretar un 404 de ruta como prueba de que la API no exista.
+
+Se encontró una referencia técnica de red/eventos para Cobblemon 1.8.4 que enumera `POKEMON_SCANNED` con `PokemonScannedEvent` y campos `player`, `scannedPokemonEntityData`, `scannedEntity` y `context`, además de los paquetes de escaneo. **No se usa como prueba de compatibilidad con 1.7.3**: es una versión posterior y solo sirve como pista para localizar las clases al inspeccionar el artefacto correcto.
+
+### Decisión de seguridad
+
+- Mantener como pista, no como API compilable confirmada, la firma del evento obtenida previamente del espejo 1.7.3.
+- No escribir todavía el listener ni el Mixin basándose en firmas no verificadas.
+- La próxima verificación debe hacerse desde el artefacto Fabric exacto `kF7CvxTo` o desde archivos oficiales de la etiqueta `1.7.3`, inspeccionando nombres de clase, firmas, visibilidad y orden de ejecución.
+- La compatibilidad multidioma documentada en la sección anterior permanece como requisito independiente y no depende de esta investigación de eventos.
+
+**Estado:** investigación continuada; no se añadió código de gameplay ni se afirma que el evento o el paquete estén ya compilados/probados contra el binario 1.7.3.
