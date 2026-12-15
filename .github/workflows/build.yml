@@ -41,75 +41,13 @@ jobs:
           done < <(find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' -print0)
           if [[ -z "$JAR" ]]; then
             echo "Could not locate jar containing $TARGET."
-            echo "Jars with cobblemon in their path:"
             find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' | grep -i cobblemon | head -n 80 || true
             exit 1
           fi
           mkdir -p diagnostics
           echo "Resolved/remapped jar: $JAR" | tee diagnostics/artifact.txt
           sha256sum "$JAR" | tee -a diagnostics/artifact.txt
-          jar tf "$JAR" | grep -E '(FormDexRecord|SpeciesDexRecord|PokedexManager|PokedexEntityData|FinishScanningHandler|PokemonScannedEvent|PokedexGUI|PokedexEntry|PokedexForm|FormData|Species|ClientPokedexManager|SetClientPlayerDataPacket).*\.class
-          CLASSES=(
-            com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
-            com.cobblemon.mod.common.pokemon.FormData
-            com.cobblemon.mod.common.pokemon.Species
-            com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
-            com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
-            com.cobblemon.mod.common.api.storage.player.client.ClientPokedexManager
-            com.cobblemon.mod.common.api.events.pokedex.scanning.PokemonScannedEvent
-            com.cobblemon.mod.common.net.messages.client.SetClientPlayerDataPacket
-            com.cobblemon.mod.common.api.pokedex.FormDexRecord
-            com.cobblemon.mod.common.api.pokedex.SpeciesDexRecord
-            com.cobblemon.mod.common.api.pokedex.PokedexManager
-            com.cobblemon.mod.common.pokedex.scanner.PokedexEntityData
-            com.cobblemon.mod.common.pokedex.scanner.FinishScanningHandler
-          )
-          for CLASS in "${CLASSES[@]}"; do
-            {
-              echo
-              echo "===== $CLASS ====="
-              javap -classpath "$JAR" -p -s "$CLASS" || true
-            } >> diagnostics/javap.txt 2>&1
-          done
-          {
-            echo "===== PokedexGUI bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
-            echo
-            echo "===== FormData bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.FormData
-            echo
-            echo "===== Species bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.Species
-            echo
-            echo "===== PokedexForm bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
-            echo
-            echo "===== PokedexEntry bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
-            echo
-            echo "===== FormDexRecord bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.FormDexRecord
-            echo
-            echo "===== SpeciesDexRecord bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.SpeciesDexRecord
-            echo
-            echo "===== PokedexManager bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.PokedexManager
-            echo
-            echo "===== PokedexEntityData bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokedex.scanner.PokedexEntityData
-            echo
-            echo "===== FinishScanningHandler bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokedex.scanner.FinishScanningHandler
-          } > diagnostics/behavior.txt 2>&1
-
-      - name: Upload Cobblemon diagnostics
-        uses: actions/upload-artifact@v4
-        with:
-          name: cobblemon-1.7.3-bytecode-diagnostics
-          path: diagnostics/
-          if-no-files-found: error
- | tee diagnostics/class-list.txt || true
+          jar tf "$JAR" | grep -E '(FormDexRecord|SpeciesDexRecord|PokedexManager|PokedexEntityData|FinishScanningHandler|PokemonScannedEvent|PokedexGUI|PokedexEntry|PokedexForm|FormData|Species|ClientPokedexManager|SetClientPlayerDataPacket).*\.class$' | tee diagnostics/class-list.txt || true
           CLASSES=(
             com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
             com.cobblemon.mod.common.pokemon.FormData
@@ -130,19 +68,29 @@ jobs:
           {
             echo "===== PokedexGUI bytecode ====="
             javap -classpath "$JAR" -p -c com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
-            echo
-            echo "===== FormData bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.FormData
-            echo
-            echo "===== Species bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.Species
-            echo
-            echo "===== PokedexForm bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
-            echo
-            echo "===== PokedexEntry bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
+            for CLASS in \
+              com.cobblemon.mod.common.pokemon.FormData \
+              com.cobblemon.mod.common.pokemon.Species \
+              com.cobblemon.mod.common.api.pokedex.entry.PokedexForm \
+              com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry; do
+              echo
+              echo "===== $CLASS bytecode ====="
+              javap -classpath "$JAR" -p -c "$CLASS"
+            done
           } > diagnostics/behavior.txt 2>&1
+          {
+            echo "===== Candidate record/scanner classes ====="
+            while IFS= read -r CLASS_PATH; do
+              CLASS="${CLASS_PATH%.class}"
+              CLASS="${CLASS//\//.}"
+              echo
+              echo "===== $CLASS signatures ====="
+              javap -classpath "$JAR" -p -s "$CLASS" || true
+              echo
+              echo "===== $CLASS bytecode ====="
+              javap -classpath "$JAR" -p -c "$CLASS" || true
+            done < diagnostics/class-list.txt
+          } > diagnostics/records-and-scanner.txt 2>&1
 
       - name: Upload Cobblemon diagnostics
         uses: actions/upload-artifact@v4
