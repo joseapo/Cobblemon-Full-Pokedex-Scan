@@ -36,7 +36,13 @@ The official Molang Pokédex documentation distinguishes `has_seen(species, form
 - The Pokédex API distinguishes seen from caught state, and the Java-facing capture method was renamed to `obtain` in 1.7.0.
 - The Pokédex documentation exposes `get_species_record(species)` as a way to access and modify a species dex record.
 
-These findings make a datapack/Molang-first prototype worth investigating before writing a Java Mixin. However, the exact callback payload and the exact record methods/fields that control full information are not yet verified for Cobblemon 1.7.3. We must not assume that firing `pokemon_scanned` or marking a species seen automatically reveals moves, drops, and every other information panel.
+These findings make a datapack/Molang-first prototype worth investigating before writing a Java Mixin. The official Pokédex guide explicitly says that scanning displays minimal information and hides most information, confirming that the desired change must go beyond ordinary scan registration. The official 1.7.3 Fabric release is available for Minecraft 1.21.1 and Java 21 is the target runtime. However, the exact callback payload and the exact record methods/fields that control full information are not yet verified against the 1.7.3 artifact. We must not assume that firing `pokemon_scanned` or marking a species seen automatically reveals moves, drops, and every other information panel.
+
+## Version verification
+
+- Confirmed the target release exists: Cobblemon 1.7.3 for Fabric, Minecraft 1.21.1 (Modrinth version ID `kF7CvxTo`, Maven coordinate `maven.modrinth:MdwFAVRL:kF7CvxTo`).
+- The official 1.7.3 release notes list no Pokédex API changes; the relevant Pokédex and callback features were introduced in 1.7.0.
+- The public Molang Pokédex reference documents separate `has_seen` and `has_caught` queries, plus `see(pokemon)` and `catch(pokemon)` operations. It documents `get_species_record(species)` as a record query, but the accessible page does not enumerate the record's writable members.
 
 ## Next technical questions
 
