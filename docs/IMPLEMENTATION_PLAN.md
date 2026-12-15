@@ -160,3 +160,27 @@ Preferred invariant: every research record is owned by one player UUID, identifi
 ### Next verification
 
 Inspect the official 1.7.3 Fabric artifact and the player-data store registration/loading lifecycle. In particular, confirm whether custom `PlayerInstancedDataStoreType` registration is supported by add-ons and whether its data is included in the persistent player-data codec. Do not implement a custom store until this lifecycle is proven.
+
+
+## Player data store lifecycle findings (source mirror; official artifact verification pending)
+
+Further inspection of the same Cobblemon 1.7.3 source mirror shows the underlying per-player store extension pattern:
+
+- `InstancedPlayerData` is explicitly described as data attached to one player and requires a UUID plus `toClientData()`.
+- `PlayerInstancedDataStoreManager` supports registering a data factory for a `PlayerInstancedDataStoreType`, retrieving it by player UUID, saving one player's data, syncing registered factories to a player on login, and notifying factories on disconnect.
+- `CachedPlayerDataStoreFactory` caches records by UUID, loads through a backend, saves on disconnect, and sends the data only to the player receiving the sync.
+- `PlayerInstancedDataStoreType` defines a client decoder, a client apply action, and optionally an incremental apply action.
+- Cobblemon's built-in Pokédex backend uses its own codec and NBT/JSON or Mongo backend, illustrating that this system is intended to support distinct player-data stores.
+
+### Important lifecycle caveat
+
+The current source mirror's `PlayerInstancedDataStoreManager.setup(server)` creates periodic save tasks only for the built-in GENERAL and POKEDEX type constants. Cobblemon's startup code then explicitly creates and registers the built-in factories for its selected storage backend. A third-party store cannot be assumed to receive automatic periodic saves merely by calling `setFactory`; we must verify a supported registration route and explicitly handle periodic/final saves or use another persistence route. Also verify whether custom data-type registration and client packet decoding are safe and supported before relying on this internal API.
+
+### Current architectural preference
+
+A separate per-player research store remains conceptually clean because scan state is not capture state. However, do not implement it by casually extending Cobblemon's internal global store registries: the lifecycle and packet dispatch are partly hardcoded. Before coding, compare:
+- a dedicated per-player store registered through the official supported API (if available);
+- a mod-owned per-player saved-data backend with explicit login sync and disconnect/server-stop persistence;
+- a tightly scoped extension of the existing Pokédex record/UI only if it can preserve backward compatibility and not touch caught progress.
+
+No implementation decision is final until the official Cobblemon 1.7.3 Fabric artifact confirms these APIs and their accessibility.
