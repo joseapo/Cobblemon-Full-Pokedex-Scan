@@ -760,3 +760,26 @@ Por tanto, queda verificado el acceso a la especie y a la forma resuelta desde l
 ### Estado actualizado
 
 La inspección de GUI, firmas y flujo de resolución de forma ya se realizó contra el JAR remapeado real de Cobblemon 1.7.3, no solo contra el espejo comunitario. La compilación del addon sigue siendo de fundación y no contiene todavía lógica de gameplay, Mixin ni persistencia de investigación. El artefacto diagnóstico queda como evidencia reproducible.
+
+
+## Identidad de formas: análisis del bytecode de FormData (15 de diciembre de 2026)
+
+Se examinó el bytecode de `FormData` y `Species` del JAR remapeado por Loom de Cobblemon 1.7.3.
+
+### Hallazgos
+
+- `FormData.name` es un campo interno serializado en la red; `aspects` también se serializa como una lista independiente.
+- `FormData.equals()` y `hashCode()` dependen exclusivamente de `showdownId()`, no de todos los campos ni de la lista de aspectos.
+- `formOnlyShowdownId()` toma `name`, aplica minúsculas con `Locale.ROOT` y elimina caracteres con la regex de Showdown.
+- `showdownId()` concatena el `showdownId()` de la especie con el identificador normalizado de la forma.
+- `Species.showdownId()` usa el ID normalizado para especies del namespace `cobblemon`; para otros namespaces antepone el namespace. El identificador técnico completo de especie se obtiene por separado con `getResourceIdentifier()`.
+
+### Consecuencia para la clave de investigación
+
+El identificador Showdown es una identidad de compatibilidad útil dentro del ecosistema de batalla, y Cobblemon lo utiliza incluso para igualdad de `FormData`. Sin embargo, no es una identidad perfecta garantizada para persistencia: dos nombres internos distintos pueden normalizarse al mismo texto si difieren solo en caracteres eliminados por la regex. La lista `aspects` tampoco debe añadirse sin más a la clave: puede describir aspectos de apariencia o condición, y convertir cada combinación de aspecto en una entrada de investigación podría fragmentar el progreso de una misma forma.
+
+La decisión provisional más segura para la primera versión es persistir el ID completo de especie (`namespace:path`) junto con el nombre interno exacto de `FormData`, conservando mayúsculas/minúsculas y sin normalizarlo. La resolución de la forma seleccionada en la GUI debe hacerse contra el objeto `FormData` real de la especie, no reconstruyendo una forma desde el texto mostrado. Antes de fijar el formato de guardado hay que comprobar si los datapacks/mods pueden definir nombres duplicados o renombrar formas entre versiones; si ocurre, el esquema necesitará una versión y una estrategia de migración explícita.
+
+### Límite y siguiente paso
+
+Este análisis confirma el comportamiento del bytecode de la versión objetivo, pero no demuestra que los nombres de forma sean inmutables entre versiones o datapacks. No se ha implementado todavía el almacén ni el Mixin. El siguiente paso es inspeccionar cómo la GUI mantiene y resuelve `selectedForm`, y definir una función única de clave que reciba la especie y el `FormData` ya resuelto, con pruebas para formas normales, regionales, cosméticas y nombres que colisionen tras normalización.
