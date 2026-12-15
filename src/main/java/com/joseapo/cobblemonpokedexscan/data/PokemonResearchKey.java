@@ -1,6 +1,7 @@
 package com.joseapo.cobblemonpokedexscan.data;
 
 import com.cobblemon.mod.common.pokemon.FormData;
+import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.cobblemon.mod.common.pokemon.Species;
 import com.cobblemon.mod.common.pokedex.scanner.PokedexEntityData;
 
@@ -33,6 +34,25 @@ public record PokemonResearchKey(String speciesId, String formId) {
                 data.getApparentForm(),
                 "Scanned data has no apparent form."
         );
+
+        return new PokemonResearchKey(
+                Objects.requireNonNull(
+                        species.getResourceIdentifier(),
+                        "Species has no resource identifier."
+                ).toString(),
+                form.getName()
+        );
+    }
+
+    /**
+     * Creates a key from the actual Pokémon data for captures and completed trades.
+     * Unlike the scan factory, this intentionally does not use apparent/disguise identity.
+     */
+    public static PokemonResearchKey from(Pokemon pokemon) {
+        Objects.requireNonNull(pokemon, "pokemon");
+
+        Species species = Objects.requireNonNull(pokemon.getSpecies(), "Pokemon has no species.");
+        FormData form = Objects.requireNonNull(pokemon.getForm(), "Pokemon has no form.");
 
         return new PokemonResearchKey(
                 Objects.requireNonNull(
