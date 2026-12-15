@@ -804,3 +804,19 @@ El bytecode de `PokedexGUI` confirma este flujo:
 ### Verificación pendiente
 
 Se amplió el flujo de diagnóstico de la rama `diagnostic/cobblemon-1.7.3-bytecode` para incluir el bytecode de `PokedexForm` y `PokedexEntry` (commit `2995824d893eea96b29f65d8245039688a6d285b`). Falta recuperar y revisar ese nuevo artefacto antes de cerrar la estrategia de identidad y el punto exacto del Mixin. No se ha implementado todavía lógica de juego.
+
+
+## Detalle del ciclo de selección de la GUI (bytecode ya disponible)
+
+Se revisaron directamente los métodos `setSelectedEntry`, `updateSelectedForm` y `canSelectTab` del bytecode de `PokedexGUI` en el artefacto de diagnóstico previamente descargado.
+
+- `setSelectedEntry(entry)` guarda la entrada y asigna como selección la primera forma de `ClientPokedexManager.getEncounteredForms(entry)` mediante `firstOrNull()`. No selecciona una forma arbitraria de `Species.getForms()`.
+- `updateSelectedForm(form)` almacena el objeto `PokedexForm` recibido y vuelve a actualizar el estado de las pestañas.
+- `canSelectTab(index)` requiere que exista una forma seleccionada y que esa misma forma esté incluida en `getEncounteredForms(entry)`; además impide seleccionar el índice de pestaña que ya está activo.
+- `updateTabInfoElement()` obtiene la especie desde `selectedEntry.speciesId`, obtiene el texto `selectedForm.displayForm`, comprueba por separado si la forma seleccionada está en `getCaughtForms(entry)` y solo entonces resuelve el `FormData` por nombre (ignorando mayúsculas/minúsculas), con fallback a `standardForm`.
+
+### Consecuencia de integración
+
+El Mixin no debe sustituir el objeto seleccionado ni fabricar entradas nativas. La investigación debe ampliar únicamente la condición que permite mostrar detalles; la selección y navegación nativas siguen dependiendo de las formas encontradas por Cobblemon. Esto es compatible con el requisito del proyecto: un escaneo puede mostrar información sin convertir el registro en captura, y la forma debe haber sido encontrada/escaneada para poder seleccionarla en la GUI nativa.
+
+La igualdad exacta de `PokedexForm` y su codificación aún deben verificarse con el artefacto ampliado antes de asumir cómo Cobblemon distingue internamente dos formularios. El workflow fue ampliado en la rama diagnóstica, pero su nuevo artefacto todavía no se ha inspeccionado en esta sesión.
