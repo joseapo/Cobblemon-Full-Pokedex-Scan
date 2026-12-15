@@ -937,3 +937,17 @@ Se añade como requisito de diseño de la Pokédex ampliada una sección que exp
 Antes de implementarlo, localizar en el artefacto Cobblemon 1.7.3 la API o los datos oficiales de tipos y efectividad para reutilizar sus reglas. Añadir pruebas para tipo simple, tipo dual, resistencia doble, debilidad doble e inmunidad. No asumir que “fuerte contra” describe automáticamente la defensa del Pokémon: la interfaz debe separar claramente ataque y defensa.
 
 **Estado:** requisito de producto aceptado; todavía no implementado ni verificado contra la API de tipos del binario.
+
+
+### Presentación de efectividad: multiplicadores visibles (aclaración de diseño)
+
+El propósito principal de esta sección es evitar que el jugador tenga que consultar una wiki o un navegador externo durante el juego. La Pokédex debe ofrecer la respuesta directamente en Minecraft, de forma rápida y legible.
+
+- Mostrar multiplicadores de daño recibido, no porcentajes de probabilidad: `0×` (inmunidad), `¼×`, `½×`, `1×` (daño normal), `2×` y `4×`.
+- Para tipos duales, combinar las efectividades de ambos tipos multiplicando sus factores. Ejemplo: Charizard (Fuego/Volador) recibe `4×` de Roca; `2×` de Agua y Eléctrico; `¼×` de Planta y Bicho; `½×` de Fuego, Lucha, Acero y Hada; y `0×` de Tierra. Los demás tipos quedan en `1×` según la tabla estándar.
+- Agrupar los tipos por multiplicador para que la consulta sea inmediata y destacar debilidades cuádruples e inmunidades.
+- Mantener separadas las relaciones ofensivas (efectividad de los ataques de los tipos del Pokémon) y defensivas (daño que recibe el Pokémon).
+- La lista debe calcularse dinámicamente desde las reglas de tipos de Cobblemon, para que no haya tablas manuales distintas por especie ni errores al añadir nuevos Pokémon o tipos.
+- La tabla anterior de Charizard es un ejemplo de presentación basado en la tabla estándar; antes de implementarlo se verificará cualquier particularidad de la versión de combate usada por Cobblemon 1.7.3.
+
+**Criterio de aceptación:** al abrir los detalles de un Pokémon investigado, el jugador puede consultar sus multiplicadores defensivos y sus ventajas ofensivas sin salir de Minecraft. El cambio de idioma solo traduce los nombres y etiquetas; nunca altera los cálculos ni el progreso guardado.
