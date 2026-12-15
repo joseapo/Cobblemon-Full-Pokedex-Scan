@@ -400,3 +400,12 @@ Se añadió a la rama `feature/pokedex-scan-foundation` una estructura inicial d
 La versión exacta de Cobblemon se fijó con el ID de Modrinth `kF7CvxTo`. La página de publicación declara Fabric, Minecraft 1.21.1 y Java 21.
 
 **Límite actual:** esta estructura todavía no se ha compilado. No se ha añadido la lógica de escaneo, almacenamiento, sincronización ni interfaz. Tampoco se ha elegido una licencia para el proyecto. El siguiente paso es validar el build con JDK 21 y resolver cualquier ajuste de Gradle/dependencias antes de integrar APIs internas de Cobblemon.
+
+
+## Build pipeline verification
+
+- Added a GitHub Actions workflow that builds the Fabric mod with Java 21.
+- The first run exposed a repository-mode conflict introduced by Fabric Loom; the Gradle settings were corrected and the Modrinth Maven repository was restored for the pinned Cobblemon artifact.
+- Verified successful run: workflow run `49545363357`, commit `35a99b5e5d699e6af070f601dacd4008c2b881c0`. The `Build mod` step completed successfully.
+- This confirms that the current foundation compiles in CI. It does **not** mean the scanner/research feature has been implemented or tested in Minecraft.
+- Current code remains an initialization-only Fabric entrypoint. Next milestone remains verifying the exact 1.7.3 client data and Pokédex GUI integration path before adding gameplay behavior.
