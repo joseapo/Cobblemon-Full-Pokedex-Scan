@@ -1011,3 +1011,39 @@ La Pokédex ampliada está pensada para la comunidad, tanto para quienes conocen
 **Principio de diseño:** “Informar para que el jugador decida, no decidir por él; descubrir y escanear sigue siendo parte de la aventura.”
 
 **Criterio de aceptación:** una persona que no conozca los tipos de Pokémon puede entender por qué una especie recibe cierto multiplicador de daño y usar esa información para decidir si desea capturarla, sin que la interfaz le dicte qué elegir. Una persona experta puede consultar la misma información sin pasos innecesarios.
+
+
+## Persistencia por jugador e integración con Cobblemon 1.7.3
+
+La inspección del código oficial de Cobblemon 1.7.3 confirma que el sistema de datos instanciados ya ofrece una arquitectura por UUID de jugador. El complemento debe integrarse en ese sistema sin modificar los registros nativos de captura.
+
+### Hechos verificados de la API
+
+- InstancedPlayerData representa datos asociados a un jugador y expone su UUID y una representación para el cliente.
+- PlayerInstancedDataStoreManager mantiene los tipos/fábricas de almacenamiento y permite registrar una fábrica mediante setFactory.
+- CachedPlayerDataStoreFactory carga por UUID, mantiene una caché, guarda al desconectar y envía los datos únicamente al jugador correspondiente.
+- setFactory solo asocia la fábrica; no ejecuta por sí mismo factory.setup(server). La inicialización de la fábrica debe realizarse explícitamente.
+- Cobblemon sincroniza sus datos instanciados al jugador cuando termina la sincronización de datos y guarda los stores al detener el servidor.
+- El guardado periódico automático de Cobblemon está programado para sus stores integrados. Un store añadido por el complemento no debe asumir que recibirá esa programación.
+- El backend de la fábrica en caché invoca save(data) directamente. No se debe asumir que Cobblemon serializa u ordena automáticamente las escrituras del backend.
+
+### Diseño requerido para el complemento
+
+1. Mantener el progreso de investigación en datos propios por UUID; nunca usar el registro nativo de capturas como almacenamiento de escaneos.
+2. Preparar y registrar el tipo de datos del complemento durante la inicialización común, y configurar explícitamente su fábrica con el servidor antes de asociarla al administrador.
+3. Sincronizar únicamente el registro del jugador propietario. El cliente no será autoridad para conceder investigación ni captura.
+4. Implementar guardado periódico propio, guardado al desconectar y vaciado final al detener el servidor. El guardado final debe ser seguro aunque Cobblemon también invoque el backend durante su cierre.
+5. Ordenar las escrituras por jugador o usar snapshots/versiones monotónicas para impedir que una escritura antigua termine después de una nueva y sobrescriba progreso reciente.
+6. Usar escritura temporal y reemplazo atómico cuando el sistema de archivos lo permita. Si falla una escritura, conservar el estado como pendiente de guardar y reintentar; nunca limpiar el estado sucio por una operación fallida.
+7. Diseñar desde el principio un formato versionado con validación y recuperación ante datos dañados. La estrategia concreta de migración y respaldo se definirá antes de activar persistencia de producción.
+
+### Criterios de aceptación
+
+- Dos jugadores nunca comparten ni reciben el progreso de investigación del otro.
+- Reiniciar o desconectar no pierde una investigación ya confirmada.
+- Una escritura retrasada no puede revertir un progreso más reciente.
+- Un fallo de disco no se interpreta como guardado correcto.
+- La captura nativa, sus contadores y filtros siguen dependiendo exclusivamente de Cobblemon.
+- Los datos se mantienen aunque el jugador cambie el idioma del cliente.
+
+**Límite actual:** estos puntos documentan la arquitectura confirmada y los requisitos de implementación; la fábrica, el backend, la sincronización y las pruebas de persistencia todavía no están implementados.
