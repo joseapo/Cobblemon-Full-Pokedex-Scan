@@ -783,3 +783,24 @@ La decisión provisional más segura para la primera versión es persistir el ID
 ### Límite y siguiente paso
 
 Este análisis confirma el comportamiento del bytecode de la versión objetivo, pero no demuestra que los nombres de forma sean inmutables entre versiones o datapacks. No se ha implementado todavía el almacén ni el Mixin. El siguiente paso es inspeccionar cómo la GUI mantiene y resuelve `selectedForm`, y definir una función única de clave que reciba la especie y el `FormData` ya resuelto, con pruebas para formas normales, regionales, cosméticas y nombres que colisionen tras normalización.
+
+
+## Resolución de la forma seleccionada por la GUI (15 de diciembre de 2026)
+
+El bytecode de `PokedexGUI` confirma este flujo:
+
+1. `setSelectedEntry(entry)` guarda la entrada y selecciona la primera forma devuelta por `ClientPokedexManager.getEncounteredForms(entry)`.
+2. `updateSelectedForm(newForm)` guarda directamente el objeto `PokedexForm` recibido por la interfaz.
+3. Al cargar detalles, la GUI obtiene `selectedForm.getDisplayForm()` y busca en `Species.getForms()` un `FormData` cuyo `getName()` coincida ignorando mayúsculas/minúsculas; si no encuentra coincidencia, usa `Species.getStandardForm()`.
+4. La comprobación de captura para mostrar detalles sigue siendo independiente de la selección de forma.
+
+### Implicaciones
+
+- El objeto `PokedexForm` es el estado de selección de la GUI, pero `displayForm` es una cadena de presentación que se utiliza para resolver un `FormData`.
+- Nuestra investigación debe asociarse a la forma real de la especie resuelta en el servidor, no a un nombre traducido ni al orden de la lista de formas encontradas.
+- La integración de interfaz deberá evaluar tanto la condición de captura como la de escaneo en todos los puntos de control que impiden mostrar detalles. No se modificará `caughtForms`, `encounteredForms`, ni los métodos nativos de captura/encuentro.
+- Si la resolución de Cobblemon no encuentra una forma por el texto `displayForm`, el juego recurre a la forma estándar; por tanto, la lógica de investigación no debe asumir que el texto visible demuestra por sí solo la identidad exacta de la forma.
+
+### Verificación pendiente
+
+Se amplió el flujo de diagnóstico de la rama `diagnostic/cobblemon-1.7.3-bytecode` para incluir el bytecode de `PokedexForm` y `PokedexEntry` (commit `2995824d893eea96b29f65d8245039688a6d285b`). Falta recuperar y revisar ese nuevo artefacto antes de cerrar la estrategia de identidad y el punto exacto del Mixin. No se ha implementado todavía lógica de juego.
