@@ -981,3 +981,16 @@ No se debe convertir un escaneo en captura ni simular una captura para desbloque
 6. Confirmar que capturar una forma no revela automáticamente los detalles de otra forma no capturada ni escaneada.
 
 **Principio:** escanear o capturar permite conocer al Pokémon; únicamente capturarlo permite marcarlo como capturado.
+
+
+### Aclaración: captura previa y escaneo redundante
+
+La captura no solo activa el indicador de capturado: también debe habilitar inmediatamente la misma ficha completa que habilita el escaneo. Por eso, si el jugador captura primero una especie/forma, la Pokédex ya tiene satisfecho el requisito de información y el escáner no debe permitir repetir un escaneo de esa misma especie/forma para obtener lo mismo.
+
+- Si la forma ya está capturada, el intento de escanearla debe rechazarse/no iniciar el proceso; no debe generar otro registro, evento de investigación ni progreso duplicado.
+- Si se escanea primero, la investigación habilita los detalles sin marcar captura; una captura posterior solo añade el estado nativo de capturado.
+- Si se captura primero, la captura habilita los detalles y el estado nativo de capturado; no hace falta escanear después.
+- La comprobación debe hacerse por jugador y por especie/forma exacta. Tener capturada una forma no debe bloquear el escaneo de otra forma que todavía no esté capturada ni investigada.
+- Esta regla evita duplicar trabajo y conserva el comportamiento natural: el escaneo sirve para conocer antes de decidir si capturar; cuando ya se capturó, esa decisión ya se tomó y la información está disponible.
+
+**Pruebas adicionales:** capturar una forma y tratar de escanearla después debe dejar intactos los datos y no iniciar el escaneo; capturar una forma no debe impedir escanear otra forma distinta de la misma especie.
