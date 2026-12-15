@@ -27,19 +27,28 @@ jobs:
       - name: Build mod
         run: gradle build --no-daemon
 
-      - name: Inspect resolved Cobblemon 1.7.3 bytecode
+      - name: Locate and inspect Cobblemon bytecode
         shell: bash
         run: |
           set -euo pipefail
-          JAR="$(find "$HOME/.gradle/caches" -type f -name '*.jar' | grep -i 'cobblemon' | grep -E '1\.7\.3|kF7CvxTo' | head -n 1 || true)"
+          TARGET='com/cobblemon/mod/common/client/gui/pokedex/PokedexGUI.class'
+          JAR=''
+          while IFS= read -r -d '' CANDIDATE; do
+            if jar tf "$CANDIDATE" 2>/dev/null | grep -q "$TARGET"; then
+              JAR="$CANDIDATE"
+              break
+            fi
+          done < <(find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' -print0)
           if [[ -z "$JAR" ]]; then
-            echo "Could not locate resolved Cobblemon 1.7.3 jar in Gradle cache."
-            find "$HOME/.gradle/caches" -type f -name '*.jar' | grep -i cobblemon | head -n 30 || true
+            echo "Could not locate jar containing $TARGET."
+            echo "Jars with cobblemon in their path:"
+            find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' | grep -i cobblemon | head -n 80 || true
             exit 1
           fi
           mkdir -p diagnostics
-          echo "Resolved jar: $JAR" | tee diagnostics/artifact.txt
+          echo "Resolved/remapped jar: $JAR" | tee diagnostics/artifact.txt
           sha256sum "$JAR" | tee -a diagnostics/artifact.txt
+          jar tf "$JAR" | grep -E '(^|/)(PokedexGUI|FormData|Species|PokedexEntry|ClientPokedexManager|PokemonScannedEvent|SetClientPlayerDataPacket)\.class$' | tee diagnostics/class-list.txt || true
           CLASSES=(
             com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
             com.cobblemon.mod.common.pokemon.FormData
