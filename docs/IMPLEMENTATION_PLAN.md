@@ -318,3 +318,44 @@ Fuentes de código oficial:
 - https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/adapter/PlayerDataStoreBackend.kt
 - https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/factory/CachedPlayerDataStoreFactory.kt
 - https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/Cobblemon.kt
+
+
+## Verificación de despacho de paquetes y ciclo de vida Fabric (15 de diciembre de 2026)
+
+### Decodificación del paquete de datos de jugador
+
+Se localizó el archivo `SetClientPlayerDataPacket.kt` en el espejo público de Cobblemon 1.7.3. Su implementación:
+
+1. Escribe/lee el identificador del tipo de datos (`ResourceLocation`).
+2. En recepción, resuelve el tipo con `PlayerInstancedDataStoreTypes.getTypeById(typeId)`.
+3. Rechaza un identificador desconocido.
+4. Invoca el decodificador declarado por ese tipo y conserva el indicador de actualización incremental.
+
+Esto respalda el diseño de un tipo personalizado registrado en ambos lados antes de que se intercambien paquetes. **Límite importante:** la ruta GitLab oficial de este archivo no pudo abrirse en esta inspección. Por tanto, este comportamiento concreto está corroborado en el espejo, pero aún no queda certificado contra el archivo de la etiqueta oficial 1.7.3. No se debe describir como verificación oficial completa hasta cerrar esa comprobación.
+
+### Orden de inicialización y registro
+
+La documentación de Fabric indica que el orden entre los inicializadores de mods no está garantizado. Por ello, no debemos asumir que nuestro `ModInitializer` se ejecutará antes que el de Cobblemon, ni basar la seguridad del registro en ese orden.
+
+Diseño provisional de inicialización:
+
+- **Tipo de datos y decodificador:** registrar el tipo durante la inicialización común del mod, en cliente y servidor, antes de que pueda recibirse un paquete que lo use. El registro debe ser idempotente y fallar de forma explícita ante una colisión de ID incompatible.
+- **Factory y backend del servidor:** no intentar acceder al manager antes de que Cobblemon lo haya creado. Evaluar el registro desde el evento Fabric `SERVER_STARTED`, después de que haya terminado `SERVER_STARTING` y Cobblemon haya construido el manager y configurado sus factories incorporados.
+- **Sincronización inicial:** comprobar que el registro del factory termina antes del primer evento de sincronización de datos del jugador. Probarlo en servidor dedicado y mundo integrado.
+- **Guardados:** el tipo personalizado no recibe automáticamente el guardado periódico reservado a los tipos integrados; el addon conserva la responsabilidad de su propio ciclo de guardado, desconexión y cierre.
+
+El uso de `SERVER_STARTED` es una estrategia de orden provisional basada en el ciclo de vida de Fabric 1.21.1; aún debe probarse contra la implementación concreta de eventos de Cobblemon 1.7.3 y la secuencia real de conexión de jugadores.
+
+### Estado actualizado
+
+- [x] Identificada la ruta oficial de tipos de datos personalizados en Cobblemon 1.7.3.
+- [x] Confirmado en la fuente oficial que el manager recorre factories registrados para operaciones de guardado, desconexión y sincronización.
+- [x] Confirmado que el manager no programa guardados periódicos automáticos para tipos personalizados.
+- [x] Localizado en el espejo 1.7.3 el despacho de `SetClientPlayerDataPacket` a través del registro de tipos.
+- [x] Identificada la ausencia de garantía de orden entre inicializadores Fabric.
+- [ ] Verificar el archivo `SetClientPlayerDataPacket.kt` contra el código oficial de la etiqueta 1.7.3.
+- [ ] Inspeccionar la implementación oficial de `ClientInstancedPlayerData` y los métodos de aplicación completa/incremental del cliente.
+- [ ] Verificar el orden real de `SERVER_STARTING`, `SERVER_STARTED` y el primer evento de sincronización de jugador con Cobblemon 1.7.3.
+- [ ] Compilar un prototipo mínimo de tipo personalizado en cliente y servidor antes de implementar el almacenamiento definitivo.
+
+No se ha añadido todavía código funcional ni se afirma que la sincronización personalizada esté probada.
