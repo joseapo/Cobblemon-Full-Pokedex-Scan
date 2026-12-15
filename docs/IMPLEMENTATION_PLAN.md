@@ -706,3 +706,25 @@ No se debe cambiar:
 - Probar formas alternativas y Pokémon con varias formas para evitar que la primera forma encontrada desbloquee las demás.
 
 **Estado:** se identificaron las dos condiciones UI que deben admitir la investigación, pero la inspección de este detalle proviene del espejo comunitario. No se ha añadido todavía un Mixin ni se afirma que la interfaz esté modificada.
+
+
+## Refinamiento de identidad de forma y puntos de UI (15 de diciembre de 2026)
+
+Se inspeccionaron las definiciones de `PokedexEntry`, `PokedexForm` y `ClientPokedexManager` en el espejo comunitario de Cobblemon 1.7.3.
+
+Hallazgos:
+- `PokedexEntry.speciesId` es un `ResourceLocation`, por lo que la especie tiene una identidad técnica estable independiente del idioma.
+- `PokedexForm.displayForm` es un `String` de configuración/presentación (valor por defecto `"Normal"`); no debe asumirse automáticamente que sea el ID persistente de una forma Pokémon.
+- La GUI usa `displayForm` para buscar `species.forms.find { it.name.equals(formName, ignoreCase = true) }`. La clave persistente del addon debe derivarse de la identidad interna de la forma de especie resuelta, no del texto traducido ni del nombre mostrado al usuario.
+- `ClientPokedexManager` implementa `ClientInstancedPlayerData`, serializa su mapa de registros y ofrece acciones completas e incrementales. Nuestro tipo independiente puede seguir el mismo patrón sin reutilizar ni modificar el mapa vanilla.
+- `canSelectTab` exige que la forma seleccionada esté en `getEncounteredForms(entry)`; el escaneo nativo ya registra un encuentro para Pokémon salvajes. No hay motivo para relajar ese requisito como parte del primer cambio: el desbloqueo de detalles y la selección de pestañas son reglas distintas.
+
+### Consecuencia
+
+El registro de investigación se consultará con una clave compuesta por `PokedexEntry.speciesId` y el identificador interno resuelto de la forma Cobblemon. La etiqueta `displayForm` servirá únicamente como puente de selección en la GUI. Antes de escribir el Mixin hay que comprobar cómo obtener de forma inequívoca la forma interna seleccionada para cada entrada, especialmente en formas cosméticas o variantes.
+
+### Estado de verificación
+
+- Confirmadas en fuente de espejo las declaraciones Kotlin y el flujo de selección.
+- No se ha inspeccionado el bytecode oficial del JAR Fabric 1.7.3; por tanto, los descriptores JVM, campos estáticos/getters Kotlin y puntos de inyección todavía no están certificados.
+- No se añadió código de interfaz ni persistencia funcional.
