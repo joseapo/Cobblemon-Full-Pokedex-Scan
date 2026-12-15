@@ -104,4 +104,50 @@ class PlayerProgressRepositoryTest {
         assertTrue(storage.load(playerId).isScanned(pikachu));
     }
 
+
+    @Test
+    void sameSpeciesFormsKeepIndependentProgress() throws IOException {
+        PlayerProgressRepository repository = new PlayerProgressRepository(
+                new PlayerProgressStorage(temporaryDirectory));
+        UUID playerId = UUID.randomUUID();
+        PokemonResearchKey baseForm = new PokemonResearchKey("cobblemon:raichu", "normal");
+        PokemonResearchKey alolanForm = new PokemonResearchKey("cobblemon:raichu", "alola");
+
+        repository.recordScan(playerId, baseForm);
+        repository.recordCaught(playerId, alolanForm);
+        repository.save(playerId);
+
+        assertEquals(PlayerPokedexProgress.EntryState.SCANNED,
+                repository.get(playerId).stateOf(baseForm));
+        assertEquals(PlayerPokedexProgress.EntryState.CAUGHT,
+                repository.get(playerId).stateOf(alolanForm));
+
+        repository.unload(playerId);
+
+        assertEquals(PlayerPokedexProgress.EntryState.SCANNED,
+                repository.get(playerId).stateOf(baseForm));
+        assertEquals(PlayerPokedexProgress.EntryState.CAUGHT,
+                repository.get(playerId).stateOf(alolanForm));
+    }
+
+    @Test
+    void savingOnePlayersProgressDoesNotLeakIntoAnotherPlayersFile() throws IOException {
+        PlayerProgressRepository repository = new PlayerProgressRepository(
+                new PlayerProgressStorage(temporaryDirectory));
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        PokemonResearchKey pikachu = new PokemonResearchKey("cobblemon:pikachu", "normal");
+
+        repository.recordCaught(first, pikachu);
+        repository.save(first);
+        repository.unload(first);
+
+        assertTrue(repository.get(first).isCaught(pikachu));
+        assertFalse(repository.get(second).isCaught(pikachu));
+        assertFalse(Files.exists(temporaryDirectory.resolve("data")
+                .resolve("cobblemon_full_pokedex_scan")
+                .resolve("players")
+                .resolve(second + ".json")));
+    }
+
 }
