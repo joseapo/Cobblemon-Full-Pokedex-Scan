@@ -994,3 +994,20 @@ La captura no solo activa el indicador de capturado: también debe habilitar inm
 - Esta regla evita duplicar trabajo y conserva el comportamiento natural: el escaneo sirve para conocer antes de decidir si capturar; cuando ya se capturó, esa decisión ya se tomó y la información está disponible.
 
 **Pruebas adicionales:** capturar una forma y tratar de escanearla después debe dejar intactos los datos y no iniciar el escaneo; capturar una forma no debe impedir escanear otra forma distinta de la misma especie.
+
+
+## Filosofía de accesibilidad y descubrimiento (15 de diciembre de 2026)
+
+La Pokédex ampliada está pensada para la comunidad, tanto para quienes conocen Pokémon desde hace años como para quienes apenas comienzan. No debe exigir conocimientos previos ni decidir por el jugador qué Pokémon merece la pena usar.
+
+- Presentar tipos, características, fortalezas, debilidades y multiplicadores con nombres claros, iconos distinguibles y explicaciones breves. El color nunca será la única forma de identificar un tipo o estado.
+- Explicar la información para que alguien nuevo pueda comprenderla sin consultar una wiki externa, pero permitir que jugadores experimentados la lean rápidamente.
+- Informar sin imponer: no etiquetar Pokémon como inútiles ni recomendar abandonar un favorito por no ser la opción competitiva más fuerte. La Pokédex aporta datos; la decisión de formar equipo pertenece al jugador.
+- Mantener el descubrimiento como parte esencial de la aventura. Una especie/forma desconocida no debe revelar su ficha completa antes de que el jugador la encuentre y la registre mediante escaneo o captura.
+- El escaneo permite conocer antes de decidir si capturar o dejar ir al Pokémon. No entrega Pokémon ni sustituye la exploración.
+- La captura también registra automáticamente la información completa de esa especie/forma; si ya está capturada, no se necesita ni se debe repetir el escaneo para conseguir la misma información.
+- El progreso y la información deben conservarse al cambiar el idioma. Las claves internas serán identificadores estables, mientras que nombres, etiquetas y explicaciones se traducirán según el idioma elegido.
+
+**Principio de diseño:** “Informar para que el jugador decida, no decidir por él; descubrir y escanear sigue siendo parte de la aventura.”
+
+**Criterio de aceptación:** una persona que no conozca los tipos de Pokémon puede entender por qué una especie recibe cierto multiplicador de daño y usar esa información para decidir si desea capturarla, sin que la interfaz le dicte qué elegir. Una persona experta puede consultar la misma información sin pasos innecesarios.
