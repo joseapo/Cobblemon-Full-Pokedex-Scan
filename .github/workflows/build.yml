@@ -92,6 +92,35 @@ jobs:
             done < diagnostics/class-list.txt
           } > diagnostics/records-and-scanner.txt 2>&1
 
+          # Discover the actual 1.7.3 type/effectiveness API instead of guessing names.
+          grep -Ei '^com/cobblemon/mod/common/(api|battle|pokemon)/.*(Type|Effectiveness|Damage|Battle).*\\.class
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobblemon-1.7.3-bytecode-diagnostics
+          path: diagnostics/
+          if-no-files-found: error
+ diagnostics/class-list.txt | head -n 160 > diagnostics/type-candidates.txt || true
+          while IFS= read -r CLASS_PATH; do
+            CLASS="${CLASS_PATH%.class}"
+            CLASS="${CLASS//\\//.}"
+            {
+              echo
+              echo "===== $CLASS signatures ====="
+              javap -classpath "$JAR" -p -s "$CLASS" || true
+            } >> diagnostics/type-api-signatures.txt 2>&1
+          done < diagnostics/type-candidates.txt
+          {
+            while IFS= read -r CLASS_PATH; do
+              CLASS="${CLASS_PATH%.class}"
+              CLASS="${CLASS//\\//.}"
+              {
+                echo
+                echo "===== $CLASS bytecode ====="
+                javap -classpath "$JAR" -p -c "$CLASS" || true
+              }
+            done < diagnostics/type-candidates.txt
+          } > diagnostics/type-api-bytecode.txt 2>&1
+
       - name: Upload Cobblemon diagnostics
         uses: actions/upload-artifact@v4
         with:
