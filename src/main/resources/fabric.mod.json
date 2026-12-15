@@ -10,7 +10,6 @@
   "contact": {
     "sources": "https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan"
   },
-  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
