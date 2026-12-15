@@ -63,3 +63,16 @@ These findings make a datapack/Molang-first prototype worth investigating before
 ## Current status
 
 Foundation and API verification. No gameplay implementation is claimed yet.
+
+
+## Scan-event investigation update
+
+- The Cobblemon 1.7.0 changelog confirms a native MoLang callback named `pokemon_scanned`; the 1.7.3 changelog does not list a change to this callback.
+- Cobblemon's MoLang callback system exposes event context through the `q` namespace (1.7.0 changelog). The player MoLang reference documents `q.player.pokedex()`, which can provide the player's Pokédex manager in player context.
+- The public Pokédex MoLang reference documents `get_species_record(species)`, but does not enumerate writable members or methods of `SpeciesDexRecord`. It therefore does not yet prove that a callback can elevate the information level used by the Pokédex UI.
+- A community KubeJS bridge exposes a `pokemonScanned` event with player/species/form fields, but its README currently targets Cobblemon 1.8.0+ on NeoForge; its Fabric module is explicitly a compile-only stub. It is not a usable dependency for our Cobblemon 1.7.3 Fabric target. Treat it only as corroboration that the scanner event carries useful metadata, not as a solution.
+- A third-party bytecode/API reference for Cobblemon 1.8.4 reports the native `PokemonScannedEvent` payload as `player`, `scannedPokemonEntityData`, `scannedEntity`, and `context`. This is a later version and must not be assumed to match 1.7.3 without checking the exact 1.7.3 artifact.
+
+### Current implementation decision
+
+Do not add KubeJS as a dependency and do not write a datapack that calls `see()` or `catch()` as a shortcut. The next required proof is the exact 1.7.3 Fabric artifact's `SpeciesDexRecord` API and the Pokédex GUI's conditions for showing hidden sections. If record mutation alone can unlock those sections without setting caught/owned knowledge, prefer the smallest native MoLang/datapack or Fabric integration that does so. Otherwise implement a narrowly scoped Fabric-side hook with per-player, per-species/form persistence and tests proving caught state is unchanged.
