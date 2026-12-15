@@ -74,4 +74,32 @@ class PlayerProgressRepositoryTest {
         assertEquals(PlayerPokedexProgress.EntryState.CAUGHT,
                 repository.get(playerId).stateOf(pikachu));
     }
+
+    @Test
+    void failedSaveKeepsProgressDirtyAndCanBeRetried() throws IOException {
+        PlayerProgressStorage storage = new PlayerProgressStorage(temporaryDirectory);
+        PlayerProgressRepository repository = new PlayerProgressRepository(storage);
+        UUID playerId = UUID.randomUUID();
+        PokemonResearchKey pikachu = new PokemonResearchKey("cobblemon:pikachu", "normal");
+
+        repository.recordScan(playerId, pikachu);
+
+        // Block creation of the players directory to force the first durable write to fail.
+        Path playersDirectory = temporaryDirectory.resolve("data")
+                .resolve("cobblemon_full_pokedex_scan")
+                .resolve("players");
+        Files.createDirectories(playersDirectory.getParent());
+        Files.writeString(playersDirectory, "temporary obstruction");
+
+        assertThrows(IOException.class, () -> repository.save(playerId));
+        assertTrue(repository.isDirty(playerId));
+        assertTrue(repository.get(playerId).isScanned(pikachu));
+
+        Files.delete(playersDirectory);
+        repository.save(playerId);
+
+        assertFalse(repository.isDirty(playerId));
+        assertTrue(storage.load(playerId).isScanned(pikachu));
+    }
+
 }
