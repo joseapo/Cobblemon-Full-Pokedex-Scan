@@ -487,3 +487,30 @@ Se encontró una referencia técnica de red/eventos para Cobblemon 1.8.4 que enu
 - La compatibilidad multidioma documentada en la sección anterior permanece como requisito independiente y no depende de esta investigación de eventos.
 
 **Estado:** investigación continuada; no se añadió código de gameplay ni se afirma que el evento o el paquete estén ya compilados/probados contra el binario 1.7.3.
+
+
+## Localización de las clases de escaneo y sincronización (15 de diciembre de 2026)
+
+Se localizaron las rutas correctas en el espejo comunitario MayIHaveK/cobblemon-1.7.3 (rama master). Esto mejora la investigación previa, pero sigue siendo evidencia de un espejo, no una verificación del artefacto oficial/binario.
+
+### Hallazgos corroborados en el espejo 1.7.3
+
+- PokemonScannedEvent está en common/src/main/kotlin/com/cobblemon/mod/common/api/events/pokedex/scanning/PokemonScannedEvent.kt. Sus propiedades incluyen player: ServerPlayer, scannedPokemonEntityData: PokedexEntityData, scannedEntity: ScannableEntity, además de isOwned y context.
+- FinishScanningHandler está en common/src/main/kotlin/com/cobblemon/mod/common/net/serverhandling/pokedex/scanner/FinishScanningHandler.kt.
+- El orden visible del handler es importante: obtiene la información del escaneo; si el Pokémon pertenece al jugador llama a dex.catch(...), de lo contrario llama a dex.encounter(...); después publica POKEMON_SCANNED. El addon no debe llamar a catch ni modificar los datos de captura. El encuentro que Cobblemon registra por su cuenta es comportamiento original del escáner, no un registro de captura creado por el addon.
+- PokedexEntityData expone getApparentSpecies() y getApparentForm(), resolviendo correctamente los datos aparentes de disfraces. La clave de investigación deberá usar especie y forma aparentes del resultado validado, no el nombre traducido ni una suposición basada solo en la entidad.
+- SetClientPlayerDataPacket lee un identificador de tipo de datos y resuelve el decoder mediante PlayerInstancedDataStoreTypes.getTypeById. El handler del cliente ejecuta el callback de decodificación del tipo.
+- PlayerInstancedDataStoreTypes.types aparece como mapa mutable y ofrece register; PlayerInstancedDataStoreManager.factories también es mutable y ofrece setFactory. Esto respalda la posibilidad de un tipo de datos personalizado, sujeto a verificar la compatibilidad binaria exacta.
+- El paquete genérico SetClientPlayerDataPacket sí aparece en la lista fija de paquetes de Cobblemon; el tipo de datos que transporta se resuelve dinámicamente. El addon no debe registrar una segunda copia del mismo paquete genérico.
+
+### Riesgo de ciclo de vida detectado
+
+En el espejo, Cobblemon crea el manager durante SERVER_STARTING y llama a setup(server) antes de registrar las factories integradas GENERAL y POKEDEX. Por tanto, no basta con registrar la factory en cualquier inicializador común: debemos comprobar el orden real de eventos de Fabric/Cobblemon y asegurar que nuestro tipo y factory se registren en una ventana válida, con backend preparado y guardado periódico propio. No se debe asumir que el manager programa automáticamente el guardado periódico de tipos personalizados.
+
+### Estado de verificación
+
+- Rutas y firmas de las clases anteriores: localizadas en el espejo comunitario.
+- Orden del evento respecto a encounter/catch: visible en el handler del espejo.
+- Equivalencia exacta del espejo con el tag oficial 1.7.3 y compatibilidad binaria: pendiente.
+- Descarga/inspección del JAR Fabric exacto kF7CvxTo: pendiente; la página de Modrinth confirma versión, loader, Minecraft y coordenadas Maven, pero la descarga directa no se completó en esta sesión.
+- No se añadió listener, Mixin ni código de gameplay. La implementación espera la verificación del artefacto oficial y del ciclo de vida.
