@@ -820,3 +820,53 @@ Se revisaron directamente los métodos `setSelectedEntry`, `updateSelectedForm` 
 El Mixin no debe sustituir el objeto seleccionado ni fabricar entradas nativas. La investigación debe ampliar únicamente la condición que permite mostrar detalles; la selección y navegación nativas siguen dependiendo de las formas encontradas por Cobblemon. Esto es compatible con el requisito del proyecto: un escaneo puede mostrar información sin convertir el registro en captura, y la forma debe haber sido encontrada/escaneada para poder seleccionarla en la GUI nativa.
 
 La igualdad exacta de `PokedexForm` y su codificación aún deben verificarse con el artefacto ampliado antes de asumir cómo Cobblemon distingue internamente dos formularios. El workflow fue ampliado en la rama diagnóstica, pero su nuevo artefacto todavía no se ha inspeccionado en esta sesión.
+
+
+## Bytecode de PokedexForm y PokedexEntry (15 de diciembre de 2026)
+
+Se recuperó y examinó el artefacto de diagnóstico de la ejecución exitosa de GitHub Actions:
+
+- Run: https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan/actions/runs/49577616387
+- Commit diagnóstico: `2995824d893eea96b29f65d8245039688a6d285b`
+- Artefacto: `cobblemon-1.7.3-bytecode-diagnostics` (ID `16898878567`)
+- El workflow completó correctamente compilación y el paso `Locate and inspect Cobblemon bytecode`.
+
+### PokedexForm: estructura real
+
+El bytecode oficial remapeado de Cobblemon 1.7.3 muestra que `PokedexForm` contiene únicamente:
+
+- `displayForm: String`, inicializado por defecto a `"Normal"`.
+- `unlockForms: Set<String>`.
+- Getters y setters para ambos campos.
+- `clone()`, que copia el texto y crea una copia de los elementos de `unlockForms`.
+
+No aparecen métodos `equals()` ni `hashCode()` declarados en esta clase; tampoco contiene un ID de especie o un ID propio de forma. Por tanto, no debe usarse como clave persistente ni asumirse que su igualdad representa identidad semántica de una forma. Es un objeto de selección/progresión de la Pokédex.
+
+### PokedexEntry: identidad y agrupación
+
+El bytecode confirma estos campos:
+
+- `id: Identifier`
+- `speciesId: Identifier`
+- `displayAspects: Set<String>`
+- `conditionAspects: Set<String>`
+- `forms: List<PokedexForm>`
+- `variations: List<PokedexCosmeticVariation>`
+
+Esto confirma que `id` y `speciesId` son campos distintos. La entrada de Pokédex puede representar una combinación de aspectos/condiciones de presentación, mientras que `speciesId` identifica la especie subyacente. No debemos confundir el ID de una entrada de Pokédex con el ID canónico de la especie.
+
+El método `combinedWith(other)` clona la entrada y combina las formas comparando sus valores `displayForm` con igualdad exacta de cadena; cuando ya existe el mismo texto, combina sus conjuntos `unlockForms`. El método `add(...)` sigue una estrategia equivalente para las formas añadidas. Esto demuestra que Cobblemon agrupa esos objetos de interfaz por la etiqueta interna `displayForm`, no por un ID técnico independiente de forma.
+
+### Decisión de diseño y límites
+
+1. La investigación persistente seguirá identificando la especie mediante el ID completo `namespace:path`.
+2. La forma de investigación se resolverá a partir del objeto `FormData` real de la especie en el servidor. `PokedexForm.displayForm` solo sirve como puente para la selección/renderizado de la Pokédex y no será la clave almacenada.
+3. `PokedexEntry.id`, `displayAspects`, `conditionAspects` y `variations` no se añadirán automáticamente a la clave de investigación. Hacerlo podría dividir la investigación de una misma especie/forma por combinaciones de presentación o cosméticas; se requiere una decisión explícita si una variante cosmética debe tener investigación independiente.
+4. La igualdad de `PokedexForm` no debe usarse para determinar si dos formas internas son la misma. La GUI resuelve el `FormData` usando el nombre mostrado en `displayForm`, con comparación sin distinguir mayúsculas y fallback a `standardForm`. Nuestra lógica debe detectar y rechazar resoluciones ambiguas en vez de registrar silenciosamente la forma equivocada.
+5. El nombre exacto de `FormData` sigue siendo una clave candidata, no una garantía de inmutabilidad entre datapacks o versiones. El formato de persistencia debe llevar versión de esquema y contemplar migración/diagnóstico de claves que dejen de resolver.
+
+### Próximo paso
+
+Antes de escribir el Mixin, comprobar el flujo de codificación/decodificación de `PokedexEntry` y `PokedexForm` y la resolución de las formas aparentes del evento de escaneo contra el mismo JAR. Después definir una función de resolución única que transforme el evento del servidor y la selección de UI en la misma clave canónica, con pruebas de colisión/ambigüedad y variantes cosméticas.
+
+**Estado:** bytecode de ambas clases inspeccionado directamente en el artefacto de diagnóstico de la versión objetivo. No hay todavía implementación de gameplay, Mixin ni persistencia de investigación.
