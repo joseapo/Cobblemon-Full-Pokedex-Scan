@@ -1069,3 +1069,17 @@ Pruebas obligatorias:
 
 Esta regla es una propiedad del modelo de datos y de la autorización/sincronización del servidor, no una restricción visual del inventario.
 
+## Capturas persistentes al mover Pokémon mediante la PC (15 de diciembre de 2026)
+
+El estado de capturado representa un registro histórico del jugador: haber capturado esa especie y forma al menos una vez. No representa la ubicación ni la posesión actual de un ejemplar.
+
+- Depositar un Pokémon en la PC no elimina su estado de capturado.
+- Retirar de la PC un Pokémon que el jugador aún no tenía registrado debe reflejar su captura/obtención según el comportamiento nativo de Cobblemon; el mod no debe inventar ni falsificar una captura.
+- Cambiar Pokémon entre equipo y PC no debe borrar ni intercambiar los registros de capturas ya obtenidos.
+- Si el jugador guarda Charmander y retira Bulbasaur, ambos permanecen registrados como capturados después del cambio.
+- El indicador de capturado no debe calcularse a partir del equipo actual, las cajas ocupadas, el Pokémon seleccionado ni la posesión momentánea de un ejemplar.
+- El registro sigue siendo individual por jugador y por especie/forma exacta. Los movimientos de almacenamiento no deben copiar progreso entre jugadores ni desbloquear formas distintas.
+- El progreso de escaneo también permanece independiente: mover o almacenar un Pokémon no borra un escaneo previo.
+
+Verificación técnica pendiente antes de implementar: inspeccionar el flujo nativo de Cobblemon 1.7.3 al depositar/retirar Pokémon desde PC y confirmar en qué momento se registra la captura en la Pokédex nativa. La integración debe respetar ese flujo y no duplicarlo ni modificarlo. Añadir pruebas para depósito, retiro, cambio repetido entre cajas/equipo, reinicio y separación por UUID.
+
