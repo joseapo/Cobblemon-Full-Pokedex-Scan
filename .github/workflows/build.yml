@@ -50,6 +50,33 @@ jobs:
             fi
           done < <(find "$HOME/.gradle/caches" -type f -name '*.jar' -print0)
           echo "Runtime dependency jars and battle-data resource scan complete."
+          # Cobblemon packages its Showdown battle data as a nested ZIP resource.
+          TARGET='com/cobblemon/mod/common/client/gui/pokedex/PokedexGUI.class'
+          COBBLEMON_JAR=''
+          while IFS= read -r -d '' CANDIDATE; do
+            if jar tf "$CANDIDATE" 2>/dev/null | grep -q "$TARGET"; then
+              COBBLEMON_JAR="$CANDIDATE"
+              break
+            fi
+          done < <(find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' -print0)
+          if [[ -n "$COBBLEMON_JAR" ]]; then
+            echo "Cobblemon jar: $COBBLEMON_JAR" >> diagnostics/showdown-resource.txt
+            unzip -p "$COBBLEMON_JAR" data/cobblemon/showdown.json > diagnostics/showdown-version.json || true
+            unzip -p "$COBBLEMON_JAR" data/cobblemon/showdown.zip > diagnostics/showdown.zip || true
+            if [[ -s diagnostics/showdown.zip ]]; then
+              unzip -Z1 diagnostics/showdown.zip | grep -Ei 'type.?chart' > diagnostics/showdown-typechart-paths.txt || true
+              while IFS= read -r RESOURCE; do
+                [[ -n "$RESOURCE" ]] || continue
+                SAFE_NAME="$(echo "$RESOURCE" | tr '/.' '__')"
+                unzip -p diagnostics/showdown.zip "$RESOURCE" > "diagnostics/$SAFE_NAME"
+              done < diagnostics/showdown-typechart-paths.txt
+              unzip -l diagnostics/showdown.zip | grep -Ei 'type.?chart|pokemon-showdown|data/' | head -n 120 >> diagnostics/showdown-resource.txt || true
+            else
+              echo "No data/cobblemon/showdown.zip resource found in remapped jar." >> diagnostics/showdown-resource.txt
+            fi
+          else
+            echo "Could not locate remapped Cobblemon jar for nested Showdown extraction." >> diagnostics/showdown-resource.txt
+          fi
 
       - name: Locate and inspect Cobblemon bytecode
         shell: bash
