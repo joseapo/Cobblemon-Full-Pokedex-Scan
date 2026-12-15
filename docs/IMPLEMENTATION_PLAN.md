@@ -209,3 +209,31 @@ La investigación de almacenamiento reveló que no basta con asumir que cualquie
 6. Probar dos jugadores: el guardado de uno nunca debe modificar el registro del otro.
 
 Esta sección define requisitos de diseño; todavía no afirma que exista código de guardado implementado ni que el backend definitivo esté elegido.
+
+
+## Protección del progreso de los jugadores en multijugador
+
+La prioridad de integridad de datos es proteger el tiempo, los recursos y el progreso que cada persona invierte en un mundo compartido. Una pérdida de investigación o de datos de captura puede afectar una experiencia de juego que varias personas construyeron juntas.
+
+Principios obligatorios:
+
+- Cada jugador conserva su propio progreso por UUID, incluso cuando otros jugadores abandonan el servidor o permanecen desconectados.
+- El guardado de investigación nunca modifica ni reemplaza los datos de captura de Cobblemon.
+- Una escritura incompleta o fallida nunca debe reemplazar el último estado válido conocido.
+- Los cambios confirmados deben escribirse de forma segura y ordenada; una escritura antigua no puede sobrescribir una más reciente.
+- Si el almacenamiento falla, conservar el estado pendiente en memoria mientras el servidor siga activo, registrar el error y reintentar sin duplicar ni perder cambios.
+- Los fallos de investigación no deben provocar la eliminación, reinicialización o corrupción de los datos existentes de la Pokédex.
+- No hacer migraciones destructivas ni sobrescribir archivos desconocidos. Las migraciones futuras deben ser versionadas y conservar una ruta de recuperación.
+- Probar cierres normales, desconexiones inmediatas después de escanear, reinicios y fallos de escritura.
+- Verificar que un jugador no pueda leer ni modificar el progreso privado de otro mediante paquetes de sincronización o datos compartidos.
+
+### Criterios de aceptación orientados a jugadores
+
+1. Dos o más jugadores pueden investigar y capturar especies distintas sin compartir progreso accidentalmente.
+2. Desconectar a un jugador no elimina ni altera los registros de los demás.
+3. Un fallo simulado de guardado conserva el último archivo válido y deja el nuevo cambio pendiente de reintento.
+4. Una escritura retrasada nunca revierte una investigación más reciente.
+5. Tras reiniciar el servidor, cada jugador recupera su investigación y su estado de captura originales.
+6. La actualización del mod no reinicia ni convierte datos de captura en investigación, ni al contrario.
+
+Estos requisitos son condiciones de aceptación, no afirmaciones de que el mecanismo ya esté implementado o probado.
