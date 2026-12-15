@@ -72,7 +72,7 @@ The 1.7.3 source mirror exposes the runtime access path needed by the Pokédex:
 - `FormData.types` returns the form's primary type and, when present, secondary type.
 - `FormData.primaryType` falls back to the species primary type when the form does not override it.
 - `FormData.secondaryType` falls back to the species secondary type only when both form-specific type overrides are absent. This preserves the intended distinction between inheriting the base typing and explicitly defining a form typing.
-- `ElementalType` implements `ShowdownIdentifiable`; its `showdownId()` supplies a stable Showdown identifier independent of translated display text.
+- `ElementalType` implements `ShowdownIdentifiable`; official 1.7.3 bytecode confirms both `getShowdownId(): String` and `showdownId(): String`. The former exposes the backing `showdownId` field; the latter implements the interface. Both provide the stable identifier independent of translated display text.
 
 ### Implementation rule
 
@@ -91,4 +91,5 @@ For scanned entities represented as `PokedexEntityData` rather than a live `Poke
 - [x] `FormData.getPrimaryType()` falls back to `Species.getPrimaryType()` only when the form override is null.
 - [x] `FormData.getSecondaryType()` falls back to the species secondary type only when both form-specific primary and secondary overrides are null.
 - [x] The targeted diagnostic workflow completed successfully and its `Build mod` step passed (run 49596665218).
-- [ ] Inspect the exact `ElementalType` identifier getter in the official artifact before finalizing the type-key adapter.
+- [x] The follow-up targeted diagnostic completed successfully (run 49598794334); official bytecode confirms `ElementalType.getShowdownId()` and `ElementalType.showdownId()`.
+- [x] Inspect the exact `ElementalType` identifier getter in the official artifact before finalizing the type-key adapter.
