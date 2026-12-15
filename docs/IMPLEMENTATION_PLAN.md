@@ -76,3 +76,34 @@ Foundation and API verification. No gameplay implementation is claimed yet.
 ### Current implementation decision
 
 Do not add KubeJS as a dependency and do not write a datapack that calls `see()` or `catch()` as a shortcut. The next required proof is the exact 1.7.3 Fabric artifact's `SpeciesDexRecord` API and the Pokédex GUI's conditions for showing hidden sections. If record mutation alone can unlock those sections without setting caught/owned knowledge, prefer the smallest native MoLang/datapack or Fabric integration that does so. Otherwise implement a narrowly scoped Fabric-side hook with per-player, per-species/form persistence and tests proving caught state is unchanged.
+
+
+## 1.7.3 source-level investigation (community source mirror; verify against official artifact before release)
+
+A publicly accessible source mirror labeled Cobblemon 1.7.3 exposes the relevant Kotlin implementation. It is useful for source-level investigation, but it is not the official upstream repository; treat it as a strong lead and verify all signatures/behavior against the exact Modrinth Fabric artifact before compiling or shipping.
+
+### Confirmed scanner flow in the 1.7.3 source mirror
+
+- `FinishScanningHandler.handle(...)` resolves the scanned entity into `PokedexEntityData`.
+- It calculates `newInformation` before updating the record.
+- For a Pokémon owned by the scanning player, it calls `dex.catch(...)` (deprecated alias for `obtain`); for other scanned entities it calls `dex.encounter(pokedexEntityData)`.
+- It then posts `POKEMON_SCANNED` with `PokemonScannedEvent(player, pokedexEntityData, scannableEntity)`.
+- Therefore the native scan callback/event happens **after** Cobblemon has already recorded the ordinary encounter (or owned Pokémon as caught). Our hook must not add another capture operation.
+- The event object exposes `player`, `scannedPokemonEntityData`, `scannedEntity`, `isOwned`, and a Molang context map with `player`, `pokemon`, `disguise`, `entity`, and `is_owned`.
+
+### Confirmed Pokédex record model in the 1.7.3 source mirror
+
+- `PokedexManager.encounter(PokedexEntityData)` gets/creates the species record and the apparent form record, then calls `encountered(...)`.
+- `PokedexManager.obtain(Pokemon)` gets/creates the species and form record, then calls `obtained(...)`; the deprecated `catch(Pokemon)` simply delegates to `obtain`.
+- `FormDexRecord` stores genders, seen shiny states, and one `knowledge` value.
+- `PokedexEntryProgress` has only three values: `NONE`, `ENCOUNTERED`, and `CAUGHT`. There is no separate built-in “fully researched/scanned” knowledge tier in this record model.
+- `FormDexRecord.setKnowledgeProgress(CAUGHT)` would explicitly set the same knowledge level used for caught/obtained progress. **Do not use it** for our feature.
+- The record's normal `encountered` method adds encountered knowledge and observed variation information; `obtained` raises knowledge to `CAUGHT`.
+- `SpeciesDexRecord` stores a shared species-level aspect set plus per-form records. This matters because writing species-wide aspects could unintentionally reveal information for other forms.
+- The scanner's normal wild-Pokémon path calls `encounter`, while the owned-Pokémon path records it as caught. This is existing Cobblemon behavior and must be preserved.
+
+### Design consequence
+
+The built-in record progression alone cannot express “full information revealed by scan, but not caught”: its knowledge enum has no third independent scan/research state. Simply changing a form record to `CAUGHT` would violate the project's central rule. A datapack/Molang callback might still be useful for reading scan context or triggering a custom store, but the source inspected so far does **not** prove it can make the vanilla Pokédex information panels show as fully known without caught progress.
+
+Next inspect the exact Pokédex GUI/data gating and the exact 1.7.3 Fabric artifact. Then choose between (a) a narrowly scoped client/server integration that presents full details for scanned forms while preserving caught status, or (b) a separate persistent research record integrated into the Pokédex UI. Do not write a “set CAUGHT” shortcut.
