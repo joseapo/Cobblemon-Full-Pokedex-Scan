@@ -444,3 +444,30 @@ A custom player-data type can use Cobblemon's extensible store-type registry and
 3. Build a small proof-of-concept Mixin targeting only the GUI caught-form visibility predicate, backed by a read-only client research lookup.
 4. Keep server-authoritative scanning and persistence as a separate milestone; client UI must never be allowed to grant scan progress.
 5. Add tests for scanned-not-caught, caught-without-scan, per-form isolation, and two-player isolation.
+
+
+## Compatibilidad multidioma e independencia del progreso respecto al idioma (15 de diciembre de 2026)
+
+Requisito funcional confirmado: el idioma elegido por cada jugador solo cambia la presentación de los textos; nunca cambia, reinicia ni condiciona su progreso de escaneo o captura.
+
+### Reglas de diseño
+
+- Persistir especies mediante su identificador de recurso estable (por ejemplo, namespace e ID), nunca mediante el nombre visible traducido.
+- Persistir la forma mediante su identificador interno exacto, no mediante etiquetas localizadas.
+- Mantener el estado de investigación/escaneo separado del estado de captura de Cobblemon. Cambiar de idioma no puede convertir uno en otro.
+- Resolver los nombres, descripciones y demás textos mediante los mecanismos de traducción/localización del juego y de Cobblemon al mostrar la interfaz.
+- Los textos nuevos del addon deben usar claves de traducción, con recursos separados por locale (inicialmente español e inglés, por ejemplo `es_es.json` y `en_us.json`).
+- No usar nombres visibles, frases traducidas ni textos de botones como claves de datos, condiciones de lógica o identificadores persistentes.
+- No sobrescribir ni duplicar innecesariamente las traducciones originales de Cobblemon; reutilizar sus datos/localizaciones cuando sea posible.
+- Los registros guardados deben ser portables entre idiomas y conservarse al cambiar de español a inglés, volver al español o usar otro idioma compatible.
+
+### Pruebas de aceptación multidioma
+
+1. En español, escanear una especie/forma y capturar otra.
+2. Cambiar el cliente a inglés sin borrar ni migrar los datos.
+3. Verificar que el primer Pokémon siga como escaneado y no capturado, y el segundo como capturado.
+4. Verificar que los textos de la interfaz y los datos descriptivos se presenten en inglés cuando exista traducción.
+5. Volver a español y comprobar que ambos estados siguen intactos.
+6. Repetir con dos jugadores que usen idiomas distintos en el mismo servidor: cada jugador debe ver la interfaz en su idioma, sin mezclar ni alterar sus progresos.
+
+Este requisito forma parte de la arquitectura y de los criterios de aceptación; todavía no hay implementación multidioma ni pruebas ejecutadas porque la lógica de juego aún no se ha añadido.
