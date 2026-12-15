@@ -107,3 +107,25 @@ A publicly accessible source mirror labeled Cobblemon 1.7.3 exposes the relevant
 The built-in record progression alone cannot express “full information revealed by scan, but not caught”: its knowledge enum has no third independent scan/research state. Simply changing a form record to `CAUGHT` would violate the project's central rule. A datapack/Molang callback might still be useful for reading scan context or triggering a custom store, but the source inspected so far does **not** prove it can make the vanilla Pokédex information panels show as fully known without caught progress.
 
 Next inspect the exact Pokédex GUI/data gating and the exact 1.7.3 Fabric artifact. Then choose between (a) a narrowly scoped client/server integration that presents full details for scanned forms while preserving caught status, or (b) a separate persistent research record integrated into the Pokédex UI. Do not write a “set CAUGHT” shortcut.
+
+
+## Pokédex GUI gating investigation
+
+The Cobblemon 1.7.3 source mirror reveals the key UI restriction:
+
+- The Pokémon portrait/name are rendered when species knowledge is anything other than `NONE`; this means an ordinary scan/encounter can already make the species recognizable in the main Pokédex view.
+- The detail tabs are gated separately. `PokedexGUI.updateTabInfoElement()` sets `canDisplay` only when the selected form is present in `clientPokedexData.getCaughtForms(entry)`.
+- When `canDisplay` is true, the GUI reads the selected form's existing species data directly: `form.pokedex` for description, `form.abilities` for abilities, `form.height/weight/baseScale` for size, `form.baseStats` and `form.riding` for stats, and `form.drops` for drops.
+- When `canDisplay` is false, it falls back to the description placeholder. The tab highlight/selection and tab arrow are also tied to caught-form status.
+- The GUI currently has a moves tab constant commented out in this version's update logic; do not promise a moves tab until verified in the target release/UI.
+
+### Architectural implication
+
+This is promising: the game already has the data needed to populate the details, and the primary blocker is a caught-form UI gate. The least invasive conceptual change may be to add a separate persistent “scanned/researched form” flag and let the GUI's detail visibility check accept either (a) caught form or (b) scanned form. The caught icon, caught count, caught filters, and `PokedexEntryProgress.CAUGHT` must continue to depend exclusively on actual caught status.
+
+Important remaining work before coding:
+1. Verify these exact source findings against the official Cobblemon 1.7.3 Fabric artifact, not just the public source mirror.
+2. Trace `ClientPokedexManager` / sync packets / server save codec to decide where a per-player scanned-form flag belongs and how it is synchronized.
+3. Inspect the tab-button enable/disable logic and form selection so scanned-but-not-caught forms can be opened without making unrelated forms visible.
+4. Decide whether a Mixin can narrowly alter the GUI's caught-form predicate, or whether a small custom UI patch is more stable.
+5. Add tests proving a scanned form reveals description/abilities/size/stats/drops while the caught icon, caught count, and caught query remain false.
