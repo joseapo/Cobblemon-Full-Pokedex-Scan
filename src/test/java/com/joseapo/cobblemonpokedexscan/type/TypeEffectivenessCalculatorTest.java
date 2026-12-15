@@ -30,6 +30,15 @@ class TypeEffectivenessCalculatorTest {
     }
 
     @Test
+    void kantonianNinetalesFireUsesItsOwnFormTypes() {
+        assertMultiplier("rock", List.of("fire"), TypeEffectivenessCalculator.Multiplier.DOUBLE);
+        assertMultiplier("water", List.of("fire"), TypeEffectivenessCalculator.Multiplier.DOUBLE);
+        assertMultiplier("grass", List.of("fire"), TypeEffectivenessCalculator.Multiplier.HALF);
+        assertMultiplier("fire", List.of("fire"), TypeEffectivenessCalculator.Multiplier.HALF);
+        assertMultiplier("ground", List.of("fire"), TypeEffectivenessCalculator.Multiplier.NORMAL);
+    }
+
+    @Test
     void immunityCannotBeCancelledByWeaknessOnSecondType() {
         var result = TypeEffectivenessCalculator.calculateDamageReceived(
                 "electric", List.of("ground", "flying"));
