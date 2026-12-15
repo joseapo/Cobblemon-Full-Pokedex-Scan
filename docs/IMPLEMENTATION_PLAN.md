@@ -527,3 +527,21 @@ Se recuperaron los archivos usando las rutas correctas del árbol del espejo com
 - SetClientPlayerDataHandler.kt confirma que el cliente ejecuta incrementalAfterDecodeAction o afterDecodeAction según el indicador. La sincronización del estado de investigación puede aprovechar este mecanismo si se verifica la inicialización del tipo antes de recibir paquetes.
 
 Estos archivos pertenecen al espejo comunitario MayIHaveK/cobblemon-1.7.3. Aún no equivalen a una comprobación del JAR oficial kF7CvxTo; no se implementa el listener hasta cerrar esa verificación y el ciclo de vida.
+
+
+## Estrategia de inicialización del tipo de datos personalizado (15 de diciembre de 2026)
+
+Se define una separación provisional de dos fases para evitar depender del orden de inicialización entre mods:
+
+1. **Registro temprano del tipo y su decoder:** registrar el identificador estable del tipo de investigación y el decoder cliente durante la inicialización normal del addon. El decoder debe existir antes de que pueda recibirse cualquier paquete que lo mencione.
+2. **Conexión tardía de la factory:** esperar a `ServerLifecycleEvents.SERVER_STARTED` para obtener el administrador de datos de Cobblemon, preparar nuestra factory/backend y registrarla. Fabric documenta que `SERVER_STARTED` se dispara cuando el servidor ya está iniciado y a punto de ejecutar su primer tick; en cambio, `SERVER_STARTING` ocurre antes de cargar el administrador de jugadores y los mundos.
+
+La secuencia de Cobblemon observada en su fuente de inicialización crea el `PlayerInstancedDataStoreManager`, configura el backend y registra las factories integradas durante su callback de inicio. El callback posterior de Fabric `SERVER_STARTED` evita asumir que nuestro inicializador común se ejecuta después del callback de Cobblemon en `SERVER_STARTING`.
+
+**Condiciones pendientes antes de codificar:**
+- Confirmar contra el artefacto oficial 1.7.3 la visibilidad/acceso al administrador de datos y al método de registro de factory.
+- Confirmar que no existe una ventana de conexión de jugador anterior a nuestro registro en `SERVER_STARTED` para los tipos de servidor soportados.
+- Registrar el tipo de datos en el cliente y servidor antes de cualquier paquete entrante; no depender de que el cliente reciba primero un paquete de registro.
+- Si la API interna no ofrece acceso estable al administrador o el registro tardío no es seguro, usar almacenamiento propio con login sync explícito en lugar de forzar una integración frágil.
+
+Esta es una estrategia de ciclo de vida fundamentada en la secuencia de eventos, no una implementación probada. No se ha añadido todavía código de gameplay ni se afirma que la factory personalizada funcione.
