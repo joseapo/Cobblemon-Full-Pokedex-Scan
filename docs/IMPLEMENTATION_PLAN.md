@@ -673,3 +673,36 @@ El paquete genérico ya pertenece a Cobblemon; no debemos registrar otro paquete
 Estos detalles provienen del espejo comunitario, no de una inspección directa del JAR oficial Fabric `kF7CvxTo`. Las clases oficiales de tipo/registro y el contrato de factory/backend ya se habían inspeccionado en el tag upstream 1.7.3, y concuerdan con estas firmas, pero la equivalencia binaria exacta del paquete y la interfaz cliente sigue pendiente. No se debe tratar este hallazgo como compilación ni como prueba funcional.
 
 **Estado:** contrato de serialización y decoder localizado en el espejo; verificación oficial del binario, compilación y pruebas de ida/vuelta cliente-servidor pendientes. No se añadió código de gameplay.
+
+
+## Integración de la interfaz: dos comprobaciones independientes (15 de diciembre de 2026)
+
+Se revisó con más detalle el flujo de selección y presentación de la Pokédex 1.7.3 en el código fuente público del espejo comunitario. El resultado identifica dos comprobaciones de visibilidad que deben tratarse juntas:
+
+1. `displaytabInfoElement(...)` activa los botones de pestaña solo cuando la forma seleccionada pertenece a `clientPokedexData.getCaughtForms(entry)`.
+2. `updateTabInfoElement()` vuelve a comprobar la misma condición en `canDisplay`; solo entonces carga la descripción, habilidades, tamaño, estadísticas y drops desde los datos de la forma. Si la condición no se cumple, los widgets conservan su presentación de información bloqueada/placeholder.
+
+La selección inicial de forma se basa en `getEncounteredForms(entry).firstOrNull()`. Esto encaja con el escaneo nativo de Pokémon salvajes, que registra un encuentro, y permite seleccionar la forma observada sin convertirla en capturada.
+
+### Diseño de integración UI
+
+La condición conceptual que debe reemplazar a la condición exclusiva de captura es:
+
+`canRevealDetails = isCaught(form) || isResearched(form)`
+
+Debe aplicarse tanto a la activación visual de las pestañas como a la carga del contenido. El segundo término consultará exclusivamente nuestro registro local sincronizado del jugador. El primer término preserva el comportamiento vanilla para Pokémon capturados.
+
+No se debe cambiar:
+- `getCaughtForms` ni los datos que devuelve.
+- El icono de captura, los contadores, los filtros o el progreso de captura.
+- La selección de especies/otras formas para simular que fueron investigadas.
+- Los datos base de `Species` o `Form`; solo cambia el permiso de presentación de los widgets.
+
+### Pendiente antes del Mixin
+
+- Confirmar los descriptores JVM exactos y visibilidad de los métodos contra el JAR Fabric 1.7.3.
+- Confirmar que el Mixin se carga únicamente en cliente y que el registro de investigación está disponible al abrir la Pokédex.
+- Verificar qué valor interno identifica de forma estable la forma seleccionada. `displayForm` es un dato de presentación y no debe convertirse en clave persistente.
+- Probar formas alternativas y Pokémon con varias formas para evitar que la primera forma encontrada desbloquee las demás.
+
+**Estado:** se identificaron las dos condiciones UI que deben admitir la investigación, pero la inspección de este detalle proviene del espejo comunitario. No se ha añadido todavía un Mixin ni se afirma que la interfaz esté modificada.
