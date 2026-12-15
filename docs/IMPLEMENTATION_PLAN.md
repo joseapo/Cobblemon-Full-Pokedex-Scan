@@ -237,3 +237,23 @@ Principios obligatorios:
 6. La actualización del mod no reinicia ni convierte datos de captura en investigación, ni al contrario.
 
 Estos requisitos son condiciones de aceptación, no afirmaciones de que el mecanismo ya esté implementado o probado.
+
+## Verificación de la publicación oficial 1.7.3 (15 de diciembre de 2026)
+
+Se localizó la publicación de **Cobblemon 1.7.3 para Fabric** en Modrinth:
+
+- Proyecto: `MdwFAVRL`.
+- Versión: `kF7CvxTo`.
+- Coordenada Maven publicada: `maven.modrinth:MdwFAVRL:kF7CvxTo`.
+- Minecraft: `1.21.1`.
+- Loader: Fabric.
+- Entornos declarados: cliente y servidor.
+- La página de la versión enlaza el código fuente del proyecto oficial en GitLab (`cable-mc/cobblemon`).
+
+Fuentes de publicación:
+- https://modrinth.com/mod/cobblemon/version/kF7CvxTo
+- https://gitlab.com/cable-mc/cobblemon
+
+**Estado de verificación:** ya está identificada sin ambigüedad la publicación oficial Fabric que corresponde a nuestro objetivo. Sin embargo, en esta sesión no se pudo descargar/inspeccionar el JAR ni confirmar sus firmas de bytecode. Por tanto, los hallazgos de clases y métodos anteriores siguen siendo pistas del espejo de código, no una verificación binaria oficial. No se debe escribir integración contra esas firmas hasta inspeccionar el artefacto o su fuente oficial correspondiente al tag/commit exacto.
+
+La versión de Modrinth confirma compatibilidad declarada con Minecraft 1.21.1 y Fabric, pero por sí sola no demuestra que un addon pueda registrar tipos personalizados en el almacén interno de datos de jugador.
