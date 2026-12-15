@@ -150,4 +150,24 @@ class PlayerProgressRepositoryTest {
                 .resolve(second + ".json")));
     }
 
+
+    @Test
+    void scanningThenCatchingSameFormPreservesBothHistoriesAfterReload() throws IOException {
+        PlayerProgressRepository repository = new PlayerProgressRepository(
+                new PlayerProgressStorage(temporaryDirectory));
+        UUID playerId = UUID.randomUUID();
+        PokemonResearchKey pikachu = new PokemonResearchKey("cobblemon:pikachu", "normal");
+
+        repository.recordScan(playerId, pikachu);
+        repository.save(playerId);
+        repository.recordCaught(playerId, pikachu);
+        repository.save(playerId);
+        repository.unload(playerId);
+
+        PlayerPokedexProgress reloaded = repository.get(playerId);
+        assertEquals(PlayerPokedexProgress.EntryState.CAUGHT, reloaded.stateOf(pikachu));
+        assertTrue(reloaded.isScanned(pikachu));
+        assertTrue(reloaded.isCaught(pikachu));
+    }
+
 }
