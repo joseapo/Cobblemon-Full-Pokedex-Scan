@@ -257,3 +257,15 @@ Fuentes de publicación:
 **Estado de verificación:** ya está identificada sin ambigüedad la publicación oficial Fabric que corresponde a nuestro objetivo. Sin embargo, en esta sesión no se pudo descargar/inspeccionar el JAR ni confirmar sus firmas de bytecode. Por tanto, los hallazgos de clases y métodos anteriores siguen siendo pistas del espejo de código, no una verificación binaria oficial. No se debe escribir integración contra esas firmas hasta inspeccionar el artefacto o su fuente oficial correspondiente al tag/commit exacto.
 
 La versión de Modrinth confirma compatibilidad declarada con Minecraft 1.21.1 y Fabric, pero por sí sola no demuestra que un addon pueda registrar tipos personalizados en el almacén interno de datos de jugador.
+
+## Identificación exacta del código fuente oficial 1.7.3
+
+La etiqueta oficial de GitLab `1.7.3` apunta al commit `e6fda6137e00cfe6035c863a3736ba30fc236696` (31 de enero de 2026). El directorio Fabric de esa etiqueta está disponible en:
+`https://gitlab.com/cable-mc/cobblemon/-/tree/1.7.3/fabric?ref_type=tags`.
+
+Esto mejora la trazabilidad respecto al espejo de GitHub: la siguiente inspección debe hacerse contra esa etiqueta/commit oficial, no contra `master` del espejo. La publicación Fabric de Modrinth está identificada como `kF7CvxTo` (no confundir con la variante NeoForge, cuyo ID es distinto).
+
+La búsqueda web confirmó la etiqueta y el commit, pero todavía no se inspeccionaron los archivos Kotlin de ese árbol ni el JAR binario. Por tanto, la compatibilidad de registro de almacenes personalizados sigue abierta. Referencias:
+- https://gitlab.com/cable-mc/cobblemon/-/tags/1.7.3
+- https://gitlab.com/cable-mc/cobblemon/-/tree/1.7.3/fabric?ref_type=tags
+- https://modrinth.com/mod/cobblemon/version/kF7CvxTo
