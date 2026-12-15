@@ -44,8 +44,10 @@ public final class PokemonScanEventHandler {
         }
 
         try {
-            PlayerPokedexProgress progress = PlayerProgressService.repository(event.getPlayer().getServer())
-                    .recordScan(event.getPlayer().getUuid(), key);
+            var repository = PlayerProgressService.repository(event.getPlayer().getServer());
+            PlayerPokedexProgress progress = repository.recordScan(event.getPlayer().getUuid(), key);
+            // Persist the completed scan immediately; failed writes stay dirty for autosave retry.
+            repository.save(event.getPlayer().getUuid());
 
             CobblemonFullPokedexScan.LOGGER.debug(
                     "Recorded Pokédex scan {} / {} for player {} (state: {}, owned: {})",
