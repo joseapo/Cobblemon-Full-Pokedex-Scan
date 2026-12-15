@@ -26,6 +26,8 @@ dependencies {
 
     // Exact Cobblemon 1.7.3 Fabric artifact for Minecraft 1.21.1.
     modImplementation "maven.modrinth:MdwFAVRL:${cobblemon_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.0"
 }
 
 processResources {
@@ -33,6 +35,10 @@ processResources {
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
