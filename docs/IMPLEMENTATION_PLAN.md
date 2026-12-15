@@ -563,3 +563,32 @@ Se revisó la semántica de los eventos de ciclo de vida de Fabric 1.21.1 en la 
 - Esta semántica de Fabric no demuestra por sí sola el orden de los callbacks internos de Cobblemon ni resuelve la descarga pendiente del artefacto oficial 1.7.3.
 
 **Estado:** semántica de eventos de Fabric corroborada en documentación 1.21.1; el código de persistencia aún no está implementado ni probado.
+
+
+## Verificación directa de escaneo y almacén de datos en el tag oficial 1.7.3 (15 de diciembre de 2026)
+
+Se pudieron abrir directamente varios archivos raw del tag oficial `1.7.3` en GitLab, por lo que estos puntos ya no dependen únicamente del espejo comunitario.
+
+### Evento y orden de ejecución verificados en upstream
+
+- `PokemonScannedEvent` existe en `api/events/pokedex/scanning` y su constructor recibe `player: ServerPlayer`, `scannedPokemonEntityData: PokedexEntityData` y `scannedEntity: ScannableEntity`. También expone `isOwned` y un contexto Molang con jugador, Pokémon, disfraz, entidad e indicador de propiedad.
+- `FinishScanningHandler.handle(...)` valida la entidad, el rango y el tiempo de escaneo; obtiene `PokedexEntityData`; después registra el Pokémon como capturado si pertenece al jugador o como encuentro en caso contrario; finalmente publica `POKEMON_SCANNED` y envía la confirmación al jugador.
+- Por tanto, el listener del addon debe ser observador: no debe llamar a `catch`, `obtain` ni `encounter`. El escaneo nativo ya actualizó el registro que Cobblemon considera correcto antes de publicar el evento.
+- `PokedexEntityData` expone `getApparentSpecies()` y `getApparentForm()`; ambos eligen la especie/forma del disfraz cuando existe y, de lo contrario, la del Pokémon real. La clave persistente de investigación debe derivarse de estos valores aparentes para reflejar lo que el jugador escaneó.
+
+### Extensión del almacén de datos confirmada en upstream
+
+- `PlayerInstancedDataStoreTypes.types` es un mapa mutable; `register(type)` agrega un tipo y `getTypeById(id)` lo resuelve.
+- `PlayerInstancedDataStoreManager` expone `factories` y `setFactory(factory, dataType)`, además de operaciones para obtener datos por UUID, guardar datos, guardar todos los datos de un tipo, sincronizar las factories al jugador y notificar desconexiones.
+- `setup(server)` programa guardados periódicos únicamente para los tipos integrados `GENERAL` y `POKEDEX` (30 segundos de demora inicial y 120 segundos de intervalo). Un tipo personalizado no debe asumir que recibe ese guardado periódico automáticamente.
+- Esto confirma que Cobblemon 1.7.3 contiene un patrón interno extensible de tipos/factories por jugador. No confirma todavía que sea la mejor API pública/estable para addons ni resuelve el momento seguro de registrar nuestra factory.
+
+### Decisiones actualizadas
+
+1. El evento oficial `POKEMON_SCANNED` es el punto de observación preferido para aceptar una investigación, sujeto a verificar cómo se registra el listener desde Fabric y a compilar contra el artefacto.
+2. El registro usa UUID del jugador + identificador estable de especie + nombre interno exacto de forma aparente.
+3. El addon nunca altera el estado de captura ni intenta impedir el `encounter` nativo.
+4. Si se usa el manager de Cobblemon, la factory personalizada debe implementar su propia política de guardado periódico y cierre; no basta con `setFactory`.
+5. La sincronización al cliente debe seguir siendo privada para el jugador propietario. La ruta exacta de decoder/paquete todavía requiere verificación independiente.
+
+**Alcance de esta verificación:** se inspeccionaron directamente los archivos oficiales `PokemonScannedEvent.kt`, `FinishScanningHandler.kt`, `PokedexEntityData.kt`, `ScannableEntity.kt`, `PlayerInstancedDataStoreTypes.kt` y `PlayerInstancedDataStoreManager.kt` del tag 1.7.3. No se descargó ni inspeccionó el JAR binario Modrinth `kF7CvxTo`, no se compiló un listener y no se añadió lógica de gameplay. La verificación de firmas contra el JAR y la integración cliente siguen pendientes.
