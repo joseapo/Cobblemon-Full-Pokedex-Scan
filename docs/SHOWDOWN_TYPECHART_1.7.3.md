@@ -60,10 +60,10 @@ Therefore, immunity must not be treated as another stage and must not be cancell
 - [x] Showdown version metadata verified as 16.
 - [x] Default type chart located and inspected.
 - [x] Dual-type stage summation and separate immunity check verified in bundled `sim/dex.js`.
-- [ ] Confirm the exact Cobblemon-side API/path used at runtime to obtain a Pokémon's current form typings before wiring the UI to it.
+- [x] Confirm the exact Cobblemon-side API/path used at runtime to obtain a Pokémon's current form typings from the official 1.7.3 Fabric artifact bytecode.
 
 
-## Cobblemon Pokémon typing API (1.7.3 source mirror; bytecode verification pending)
+## Cobblemon Pokémon typing API (1.7.3 official artifact bytecode verified)
 
 The 1.7.3 source mirror exposes the runtime access path needed by the Pokédex:
 
@@ -85,4 +85,10 @@ For scanned entities represented as `PokedexEntityData` rather than a live `Poke
 - [x] Source mirror shows `Pokemon.types -> form.types`.
 - [x] Source mirror shows form-aware type fallback behavior.
 - [x] Source mirror shows `ElementalType` implements `ShowdownIdentifiable`.
-- [ ] Verify these exact members against the official Cobblemon 1.7.3 Fabric artifact bytecode before compiling the integration.
+- [x] Official 1.7.3 Fabric artifact bytecode exposes `Pokemon.getPrimaryType()`, `Pokemon.getSecondaryType()`, and `Pokemon.getTypes()`.
+- [x] Official bytecode exposes the same three getters on `FormData`.
+- [x] `FormData.getTypes()` bytecode constructs a one- or two-element list from its own resolved getters, preserving form overrides.
+- [x] `FormData.getPrimaryType()` falls back to `Species.getPrimaryType()` only when the form override is null.
+- [x] `FormData.getSecondaryType()` falls back to the species secondary type only when both form-specific primary and secondary overrides are null.
+- [x] The targeted diagnostic workflow completed successfully and its `Build mod` step passed (run 49596665218).
+- [ ] Inspect the exact `ElementalType` identifier getter in the official artifact before finalizing the type-key adapter.
