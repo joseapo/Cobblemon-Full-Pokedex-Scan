@@ -129,3 +129,34 @@ Important remaining work before coding:
 3. Inspect the tab-button enable/disable logic and form selection so scanned-but-not-caught forms can be opened without making unrelated forms visible.
 4. Decide whether a Mixin can narrowly alter the GUI's caught-form predicate, or whether a small custom UI patch is more stable.
 5. Add tests proving a scanned form reveals description/abilities/size/stats/drops while the caught icon, caught count, and caught query remain false.
+
+
+## Multiplayer ownership and persistence investigation
+
+The source mirror's 1.7.3 implementation provides a useful architectural confirmation (still verify against the official Fabric artifact):
+
+- Cobblemon's server-side `PokedexManager` implements `InstancedPlayerData` and contains a UUID plus that player's species records.
+- Its `CODEC` serializes the UUID and species records for persistence.
+- When a species record changes, `onSpeciesRecordUpdated` sends an incremental `SetClientPlayerDataPacket` to the player resolved from that manager's UUID. It does not broadcast the update to every player.
+- The client receives a `ClientPokedexManager` and applies full or incremental updates to `CobblemonClient.clientPokedexData`.
+- Therefore, the vanilla Pokédex is already player-scoped in this implementation. The multiplayer requirement is not a reason to invent a shared/global Pokédex; our research state must follow the same per-player ownership boundary.
+- The existing record codec has no independent research field. Adding research by setting `CAUGHT` remains forbidden.
+
+### Candidate storage approaches (not yet selected)
+
+1. A separate custom per-player `InstancedPlayerData` store, with its own codec and client sync, keyed by species identifier plus form name. This cleanly keeps scan state independent from caught state, but requires verifying how custom store types are registered and persisted.
+2. A narrowly scoped extension of Cobblemon's existing species/form records. This may simplify synchronization, but safely extending codec and packet serialization across versions may be more invasive and risks compatibility.
+
+Preferred invariant: every research record is owned by one player UUID, identified by species resource ID and exact form name. A scan by player A must never modify player B's research or caught state. A scan update should sync only to its owner and survive relog/restart.
+
+### New multiplayer acceptance tests
+
+- Player A captures Charmander; Player B does not gain Charmander as caught.
+- Player B scans Bulbasaur; Player A does not gain Bulbasaur as scanned.
+- Each player's own scans and captures remain visible after relog.
+- Repeated scans are idempotent and do not duplicate records.
+- No scan event or packet is broadcast as a global/shared progression update.
+
+### Next verification
+
+Inspect the official 1.7.3 Fabric artifact and the player-data store registration/loading lifecycle. In particular, confirm whether custom `PlayerInstancedDataStoreType` registration is supported by add-ons and whether its data is included in the persistent player-data codec. Do not implement a custom store until this lifecycle is proven.
