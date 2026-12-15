@@ -928,7 +928,7 @@ Se añade como requisito de diseño de la Pokédex ampliada una sección que exp
 - Mostrar por separado la eficacia ofensiva de sus tipos (contra qué tipos sus movimientos de ese tipo son supereficaces) y sus debilidades/resistencias defensivas (qué tipos de ataques le hacen más o menos daño).
 - Calcular los resultados usando la tabla de efectividad de tipos de Cobblemon/la versión objetivo, no mediante listas escritas manualmente para cada especie.
 - Para Pokémon de tipo dual, calcular el multiplicador combinado de ambos tipos. Mostrar inmunidades y resistencias múltiples correctamente, evitando simplificar todo a “fuerte” o “débil”.
-- Ejemplo de presentación para Charmander (tipo Fuego): ofensivamente, Fuego es supereficaz contra Planta, Hielo, Bicho y Acero; defensivamente, Fuego recibe daño supereficaz de Agua, Tierra y Roca, y resiste Fuego, Planta, Hielo, Bicho y Acero.
+- Ejemplo de presentación para Charmander (tipo Fuego): ofensivamente, Fuego es supereficaz contra Planta, Hielo, Bicho y Acero; defensivamente, Fuego recibe daño supereficaz de Agua, Tierra y Roca, y resiste Fuego, Planta, Hielo, Bicho, Acero y Hada.
 - La sección debe usar claves de traducción para español e inglés. Cambiar el idioma no debe cambiar ni reiniciar el progreso de investigación.
 - Esta información debe estar disponible al escanear/investigar, sin exigir captura. No debe alterar registros, estadísticas ni filtros de capturas.
 
