@@ -951,3 +951,31 @@ El propósito principal de esta sección es evitar que el jugador tenga que cons
 - La tabla anterior de Charizard es un ejemplo de presentación basado en la tabla estándar; antes de implementarlo se verificará cualquier particularidad de la versión de combate usada por Cobblemon 1.7.3.
 
 **Criterio de aceptación:** al abrir los detalles de un Pokémon investigado, el jugador puede consultar sus multiplicadores defensivos y sus ventajas ofensivas sin salir de Minecraft. El cambio de idioma solo traduce los nombres y etiquetas; nunca altera los cálculos ni el progreso guardado.
+
+
+## Independencia entre investigación y captura: ambos órdenes (15 de diciembre de 2026)
+
+La investigación y la captura son dos estados independientes por especie y forma. No deben modelarse como etapas excluyentes ni asumir que todo Pokémon capturado fue escaneado.
+
+### Comportamiento requerido
+
+- **Escanear y después capturar:** el escaneo habilita los detalles investigados; la captura añade además el indicador nativo de capturado.
+- **Capturar sin escanear:** la Pokédex debe mostrar el indicador de capturado, pero no debe conceder por ello la información adicional que solo revela el escaneo. Los detalles de investigación permanecen sin desbloquear hasta escanear esa especie/forma.
+- **Escanear y dejarlo ir:** la investigación queda registrada, pero el indicador de capturado permanece apagado.
+- **Escanear después de haberlo capturado:** se desbloquea la información investigada sin cambiar ni duplicar el estado de captura.
+
+### Regla de interfaz y datos
+
+La visibilidad de los detalles debe aceptar `capturado OR investigado` únicamente cuando se trate de mostrar información que ya corresponde a alguno de esos estados nativos o añadidos; sin embargo, la información adicional definida como exclusiva del escaneo debe seguir condicionada al estado de investigación. El indicador/icono de captura, los contadores, filtros y consultas de capturados deben depender exclusivamente del registro real de captura de Cobblemon.
+
+No se debe inferir investigación a partir de captura, ni captura a partir de investigación. Ambos indicadores deben poder coexistir y actualizarse en cualquier orden, sin que uno sobrescriba al otro.
+
+### Pruebas de aceptación obligatorias
+
+1. Capturar una especie/forma sin escanearla: aparece como capturada, pero la investigación adicional sigue pendiente.
+2. Escanear esa misma especie/forma posteriormente: se muestran los detalles investigados y el indicador de captura continúa activo.
+3. Escanear una especie/forma y no capturarla: aparecen los detalles investigados, pero no el indicador de captura.
+4. Capturar otra especie/forma sin escanearla: no se desbloquea la investigación de la primera ni de ninguna otra.
+5. Repetir ambos órdenes con formas regionales distintas y comprobar que el progreso no se mezcla.
+
+**Principio:** investigar responde «¿qué sé de este Pokémon?»; capturar responde «¿lo conseguí?». La Pokédex debe contestar ambas preguntas por separado.
