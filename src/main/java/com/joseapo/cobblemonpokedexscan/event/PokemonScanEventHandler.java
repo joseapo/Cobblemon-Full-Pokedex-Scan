@@ -4,13 +4,17 @@ import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.events.pokedex.scanning.PokemonScannedEvent;
 import com.joseapo.cobblemonpokedexscan.CobblemonFullPokedexScan;
+import com.joseapo.cobblemonpokedexscan.data.PlayerPokedexProgress;
+import com.joseapo.cobblemonpokedexscan.data.PlayerProgressService;
 import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
 
+import java.io.IOException;
+
 /**
- * Server-side integration point for Cobblemon's completed native Pokédex scans.
+ * Records completed native Pokédex scans in the scanning player's own progress.
  *
- * This handler currently validates and identifies the scanned entry only.
- * It must not write progress until the independent per-player store is ready.
+ * The event is emitted after Cobblemon has completed its native scan flow.
+ * This listener only updates the add-on's independent UUID-keyed data.
  */
 public final class PokemonScanEventHandler {
     private PokemonScanEventHandler() {
@@ -28,6 +32,7 @@ public final class PokemonScanEventHandler {
 
         final PokemonResearchKey key;
         try {
+            // Apparent identity preserves Cobblemon's disguise-aware Pokédex presentation.
             key = PokemonResearchKey.from(event.getScannedPokemonEntityData());
         } catch (IllegalArgumentException | NullPointerException exception) {
             CobblemonFullPokedexScan.LOGGER.warn(
@@ -38,13 +43,27 @@ public final class PokemonScanEventHandler {
             return kotlin.Unit.INSTANCE;
         }
 
-        CobblemonFullPokedexScan.LOGGER.debug(
-                "Cobblemon scan identified {} / {} for player {} (owned: {})",
-                key.speciesId(),
-                key.formId(),
-                event.getPlayer().getUuid(),
-                event.isOwned()
-        );
+        try {
+            PlayerPokedexProgress progress = PlayerProgressService.repository(event.getPlayer().getServer())
+                    .recordScan(event.getPlayer().getUuid(), key);
+
+            CobblemonFullPokedexScan.LOGGER.debug(
+                    "Recorded Pokédex scan {} / {} for player {} (state: {}, owned: {})",
+                    key.speciesId(),
+                    key.formId(),
+                    event.getPlayer().getUuid(),
+                    progress.stateOf(key),
+                    event.isOwned()
+            );
+        } catch (IOException exception) {
+            CobblemonFullPokedexScan.LOGGER.error(
+                    "Could not persist Pokédex scan {} / {} for player {}. The scan was not marked as saved.",
+                    key.speciesId(),
+                    key.formId(),
+                    event.getPlayer().getUuid(),
+                    exception
+            );
+        }
         return kotlin.Unit.INSTANCE;
     }
 }
