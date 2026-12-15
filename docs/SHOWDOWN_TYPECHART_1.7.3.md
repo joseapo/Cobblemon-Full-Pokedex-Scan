@@ -93,3 +93,16 @@ For scanned entities represented as `PokedexEntityData` rather than a live `Poke
 - [x] The targeted diagnostic workflow completed successfully and its `Build mod` step passed (run 49596665218).
 - [x] The follow-up targeted diagnostic completed successfully (run 49598794334); official bytecode confirms `ElementalType.getShowdownId()` and `ElementalType.showdownId()`.
 - [x] Inspect the exact `ElementalType` identifier getter in the official artifact before finalizing the type-key adapter.
+
+
+## First isolated calculator implementation
+
+The feature branch now includes:
+
+- Runtime resource: `src/main/resources/data/cobblemon_full_pokedex_scan/type-effectiveness.json`.
+- The resource stores the 18 standard Cobblemon type IDs in a fixed order and one 18-value `damageTaken` row per defending type. Row positions correspond to the `types` array; values are copied from the default Showdown 16 chart. The Showdown-only `Stellar` entry is intentionally not included in this standard Cobblemon type matrix.
+- `TypeEffectivenessCalculator.calculateDamageReceived(attackingTypeId, defendingTypeIds)` accepts the stable type IDs from the actual Pokémon/form. It returns an explicit multiplier enum and display label.
+- Invalid, duplicate, empty, or over-two-type inputs fail loudly rather than silently displaying a neutral multiplier.
+- Immunity is checked before stage addition; stage conversion supports exactly 0×, ¼×, ½×, 1×, 2×, and 4×.
+
+Automated JUnit coverage currently includes Charizard (Fire/Flying), Alolan Ninetales (Ice/Fairy), combined dual-type stages, an immunity-plus-weakness case, and invalid inputs. This calculator is intentionally not yet connected to the Cobblemon scan flow or UI.
