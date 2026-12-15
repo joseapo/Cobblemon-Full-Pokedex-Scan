@@ -78,6 +78,13 @@ jobs:
             echo "Could not locate remapped Cobblemon jar for nested Showdown extraction." >> diagnostics/showdown-resource.txt
           fi
 
+      - name: Upload extracted Showdown data early
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobblemon-1.7.3-showdown-data
+          path: diagnostics/showdown*
+          if-no-files-found: error
+
       - name: Locate and inspect Cobblemon bytecode
         shell: bash
         run: |
