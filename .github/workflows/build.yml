@@ -54,6 +54,7 @@ jobs:
             com.cobblemon.mod.common.pokemon.FormData
             com.cobblemon.mod.common.pokemon.Species
             com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
+            com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
             com.cobblemon.mod.common.api.storage.player.client.ClientPokedexManager
             com.cobblemon.mod.common.api.events.pokedex.scanning.PokemonScannedEvent
             com.cobblemon.mod.common.net.messages.client.SetClientPlayerDataPacket
@@ -74,6 +75,12 @@ jobs:
             echo
             echo "===== Species bytecode ====="
             javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.Species
+            echo
+            echo "===== PokedexForm bytecode ====="
+            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
+            echo
+            echo "===== PokedexEntry bytecode ====="
+            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
           } > diagnostics/behavior.txt 2>&1
 
       - name: Upload Cobblemon diagnostics
