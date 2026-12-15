@@ -728,3 +728,35 @@ El registro de investigación se consultará con una clave compuesta por `Pokede
 - Confirmadas en fuente de espejo las declaraciones Kotlin y el flujo de selección.
 - No se ha inspeccionado el bytecode oficial del JAR Fabric 1.7.3; por tanto, los descriptores JVM, campos estáticos/getters Kotlin y puntos de inyección todavía no están certificados.
 - No se añadió código de interfaz ni persistencia funcional.
+
+
+## Verificación del bytecode del JAR Fabric oficial 1.7.3 (15 de diciembre de 2026)
+
+Se resolvió mediante Gradle el artefacto Fabric de Cobblemon 1.7.3 usado por el proyecto y se inspeccionó su bytecode con `javap -p -c`. La ejecución de GitHub Actions compiló correctamente y publicó el artefacto `cobblemon-1.7.3-bytecode-diagnostics`.
+
+- Run: https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan/actions/runs/49576391412
+- Commit de diagnóstico: `28cddc845a79e5673d5081c2c3899d58dade409a`
+- JAR resuelto por Loom: `build/loom-cache/remapped_working/net_fabricmc_yarn_1_21_1_1_21_1_build_3_v2.maven.modrinth-MdwFAVRL-kF7CvxTo.jar`
+- SHA-256 del JAR remapeado: `db528f024083236be52262bd1ac7958adcfda5d2580b44da5fd2063a0cd7d36b`
+
+### Comprobaciones UI verificadas contra el bytecode
+
+- `PokedexGUI.displaytabInfoElement(int, boolean)` obtiene `ClientPokedexManager.getCaughtForms(selectedEntry)`, comprueba si contiene `selectedForm` y usa ese resultado para activar/desactivar los botones de pestaña.
+- `PokedexGUI.updateTabInfoElement()` repite la comprobación de forma capturada antes de cargar los datos. Cuando pasa, resuelve la especie desde `selectedEntry.speciesId`, busca el `FormData` cuyo `name` coincide sin distinguir mayúsculas con `PokedexForm.displayForm` y, si no encuentra coincidencia, usa `Species.standardForm`.
+- El método carga directamente datos de `FormData`: descripción (`pokedex`), habilidades, altura/peso/escala, estadísticas, conducción y drops.
+- `PokedexGUI.canSelectTab(int)` es una comprobación separada basada en `getEncounteredForms(entry)`. No es la condición de captura usada para revelar los detalles.
+
+Esto confirma en el binario objetivo que el cambio visual necesita atender al menos los dos puntos anteriores: activación de pestañas y carga de contenido. No hace falta ni se debe alterar `getCaughtForms`, el registro de captura, los contadores ni los filtros.
+
+### Identidad técnica de especie y forma: hallazgo y límite
+
+- `Species.getResourceIdentifier()` devuelve un identificador Minecraft (`Identifier`) que incluye namespace y path; es preferible a nombres traducidos para identificar la especie.
+- `FormData.formOnlyShowdownId()` deriva un texto de `FormData.name`: lo convierte a minúsculas con `Locale.ROOT` y elimina caracteres mediante la expresión regular de Showdown.
+- `FormData.showdownId()` concatena el identificador Showdown de la especie con el identificador normalizado de la forma.
+- El nombre de forma no es una etiqueta traducida de UI, pero el identificador Showdown es derivado y normalizado; no se debe asumir que sea una clave persistente sin colisiones o estable ante cambios de datos. Tampoco debe usarse `PokedexForm.displayForm` como clave.
+
+Por tanto, queda verificado el acceso a la especie y a la forma resuelta desde la selección de la Pokédex, pero la clave persistente final de forma sigue pendiente. El siguiente análisis debe comparar `FormData.aspects`, nombre interno, especie y variaciones para determinar una identidad exacta que distinga formas y variantes cosméticas sin depender del idioma ni de una etiqueta visual.
+
+### Estado actualizado
+
+La inspección de GUI, firmas y flujo de resolución de forma ya se realizó contra el JAR remapeado real de Cobblemon 1.7.3, no solo contra el espejo comunitario. La compilación del addon sigue siendo de fundación y no contiene todavía lógica de gameplay, Mixin ni persistencia de investigación. El artefacto diagnóstico queda como evidencia reproducible.
