@@ -35,7 +35,7 @@ class TypeEffectivenessCalculatorTest {
         assertMultiplier("water", List.of("fire"), TypeEffectivenessCalculator.Multiplier.DOUBLE);
         assertMultiplier("grass", List.of("fire"), TypeEffectivenessCalculator.Multiplier.HALF);
         assertMultiplier("fire", List.of("fire"), TypeEffectivenessCalculator.Multiplier.HALF);
-        assertMultiplier("ground", List.of("fire"), TypeEffectivenessCalculator.Multiplier.NORMAL);
+        assertMultiplier("ground", List.of("fire"), TypeEffectivenessCalculator.Multiplier.DOUBLE);
     }
 
     @Test
