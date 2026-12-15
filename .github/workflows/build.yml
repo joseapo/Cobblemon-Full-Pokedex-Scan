@@ -65,6 +65,16 @@ jobs:
               javap -classpath "$JAR" -p -s "$CLASS" || true
             } >> diagnostics/javap.txt 2>&1
           done
+          {
+            echo "===== PokedexGUI bytecode ====="
+            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
+            echo
+            echo "===== FormData bytecode ====="
+            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.FormData
+            echo
+            echo "===== Species bytecode ====="
+            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.pokemon.Species
+          } > diagnostics/behavior.txt 2>&1
 
       - name: Upload Cobblemon diagnostics
         uses: actions/upload-artifact@v4
