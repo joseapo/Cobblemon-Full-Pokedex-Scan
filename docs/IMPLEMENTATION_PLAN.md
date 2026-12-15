@@ -1047,3 +1047,25 @@ La inspección del código oficial de Cobblemon 1.7.3 confirma que el sistema de
 - Los datos se mantienen aunque el jugador cambie el idioma del cliente.
 
 **Límite actual:** estos puntos documentan la arquitectura confirmada y los requisitos de implementación; la fábrica, el backend, la sincronización y las pruebas de persistencia todavía no están implementados.
+
+## Progreso personal independiente de la Pokédex física (15 de diciembre de 2026)
+
+El progreso de investigación y la información desbloqueada pertenecen a cada jugador, identificados por su UUID, y nunca al objeto Pokédex ni a su inventario.
+
+- Entregar, intercambiar, tirar, guardar en un cofre o recibir una Pokédex física no transfiere, copia, fusiona ni reinicia el progreso.
+- Al abrir la Pokédex, cada jugador consulta exclusivamente sus propios datos persistidos en el servidor.
+- Si A entrega su Pokédex a B, B ve su propio registro; A conserva el suyo aunque ya no tenga ese objeto.
+- Si A recupera o consigue otra Pokédex, vuelve a ver su propio progreso, sin importar cuál sea el objeto.
+- Dos jugadores pueden compartir equipo, objetos o mundo sin compartir descubrimientos, capturas ni datos de investigación.
+- La propiedad del objeto no concede acceso a los datos de otro jugador. No debe existir una ruta de sincronización o carga que use el UUID del dueño anterior del objeto.
+- El indicador de capturado continúa derivándose únicamente del registro nativo de captura de Cobblemon para el jugador actual; escaneo y captura siguen siendo estados independientes.
+
+Pruebas obligatorias:
+1. A escanea especies y formas; B recibe el objeto de A y no hereda nada.
+2. B ya tiene progreso propio; recibir la Pokédex de A no lo reemplaza ni lo mezcla.
+3. A entrega, pierde y recupera el objeto; su progreso permanece intacto.
+4. A y B abren la Pokédex simultáneamente y reciben solo sus datos respectivos.
+5. Reiniciar el servidor y volver a conectar conserva ambos progresos por UUID.
+
+Esta regla es una propiedad del modelo de datos y de la autorización/sincronización del servidor, no una restricción visual del inventario.
+
