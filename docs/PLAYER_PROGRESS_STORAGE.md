@@ -39,3 +39,19 @@ Automatic quarantine, backup recovery, and schema migrations are not implemented
 `PlayerProgressRepository` lazily loads one immutable progress object per UUID, tracks dirty UUIDs, and saves only changed players. A UUID is removed from the dirty set only after its write succeeds. Failed writes therefore remain pending for retry. `saveAll()` attempts every dirty player and reports combined failures.
 
 The repository is deliberately server-thread-confined at this stage. Server lifecycle registration, periodic retry/autosave, join/disconnect integration, and event-driven scan/catch updates are the next integration layer. Until that layer is connected, these classes are persistence infrastructure and do not yet make gameplay progress persist automatically.
+
+
+## Server lifecycle integration
+
+`PlayerProgressService` now creates one repository per running `MinecraftServer`, rooted at that world's save path. It registers Fabric callbacks to:
+
+- Create the repository when the server starts.
+- Load a player's UUID record when they join.
+- Save and unload that player's record when they disconnect.
+- Retry dirty records every 6,000 server ticks (approximately five minutes at 20 TPS).
+- Attempt to save all dirty records during server shutdown.
+- Release the in-memory repository when the server has stopped.
+
+Load or save failures are logged. A malformed or unsupported player file is not replaced with empty progress. A failed save remains dirty in the repository so later autosave/shutdown attempts can retry it.
+
+The service is server-thread-confined and world-specific. The scan event handler is not yet wired to mutate this repository, and native catch/player-trade event handlers are still pending. Therefore, lifecycle persistence is integrated, but gameplay discoveries are not yet being written into it.
