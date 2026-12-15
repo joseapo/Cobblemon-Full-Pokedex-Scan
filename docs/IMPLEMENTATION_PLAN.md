@@ -359,3 +359,29 @@ El uso de `SERVER_STARTED` es una estrategia de orden provisional basada en el c
 - [ ] Compilar un prototipo mínimo de tipo personalizado en cliente y servidor antes de implementar el almacenamiento definitivo.
 
 No se ha añadido todavía código funcional ni se afirma que la sincronización personalizada esté probada.
+
+
+### Contrato del modelo cliente y aplicación de datos (espejo 1.7.3; pendiente de cotejo oficial)
+
+La inspección adicional del espejo permite precisar el contrato del lado cliente:
+
+- `ClientInstancedPlayerData` expone `encode(RegistryFriendlyByteBuf)`; es la representación mínima que se serializa hacia el cliente.
+- `PlayerInstancedDataStoreType` reúne cuatro piezas: ID, decoder, acción de aplicación completa (`afterDecodeAction`) y acción de aplicación incremental (`incrementalAfterDecodeAction`).
+- `SetClientPlayerDataHandler` selecciona la acción completa o incremental según la bandera del paquete.
+- `SetClientPlayerDataPacket.decode` resuelve el tipo mediante el registro dinámico antes de invocar su decoder.
+
+Consecuencia: nuestro tipo no solo necesitará un modelo servidor y un codec. También necesitará una representación cliente, un decoder y una acción explícita que aplique el snapshot al estado cliente de investigación. La acción incremental puede mantenerse como no-op inicialmente si enviamos snapshots completos; solo se añadirá un protocolo incremental cuando haya pruebas de consistencia y orden.
+
+La lista de paquetes de Cobblemon registra el paquete genérico `set_client_playerdata`; el ID del tipo viaja dentro del paquete. En el espejo, esto significa que el addon no necesita inventar un nuevo ID de paquete de Cobblemon para cada tipo de datos. Esta conclusión sigue pendiente de verificación contra el árbol oficial 1.7.3.
+
+### Decisión provisional para el primer prototipo
+
+Para reducir riesgo, el primer prototipo debe sincronizar snapshots completos y pequeños del almacén de investigación, sin deltas:
+
+1. El servidor mantiene la autoridad sobre el estado.
+2. El paquete contiene únicamente el estado de investigación del jugador destinatario.
+3. El cliente reemplaza su snapshot de investigación al recibirlo.
+4. Las operaciones de escaneo repetidas no generan cambios ni escrituras si la especie/forma ya está investigada.
+5. No se aceptan paquetes cliente que intenten escribir el progreso de investigación de otro jugador.
+
+Los deltas y la optimización de tráfico se posponen hasta que la persistencia, la sincronización inicial y la recuperación tras reconexión estén probadas.
