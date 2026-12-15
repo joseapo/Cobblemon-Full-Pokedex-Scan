@@ -27,6 +27,30 @@ jobs:
       - name: Build mod
         run: gradle build --no-daemon
 
+      - name: Inspect resolved runtime jars and bundled battle data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p diagnostics
+          (gradle dependencies --configuration modRuntimeClasspath --no-daemon || true) > diagnostics/mod-runtime-dependencies.txt 2>&1
+          : > diagnostics/runtime-jars.txt
+          : > diagnostics/battle-data-resources.txt
+          while IFS= read -r -d '' JAR; do
+            NAME="$(basename "$JAR")"
+            if [[ "$NAME" =~ [Cc]obblemon|[Ss]howdown|[Bb]attle|[Pp]okemon ]]; then
+              echo "$JAR" >> diagnostics/runtime-jars.txt
+            fi
+            MATCHES="$(jar tf "$JAR" 2>/dev/null | grep -Ei '(^|/)(typechart|type.?chart|showdown)(/|\\.|$)|battle.*(json|js|ts)|type.*(json|js|ts)' | head -n 100 || true)"
+            if [[ -n "$MATCHES" ]]; then
+              {
+                echo
+                echo "===== $JAR ====="
+                printf '%s\\n' "$MATCHES"
+              } >> diagnostics/battle-data-resources.txt
+            fi
+          done < <(find "$HOME/.gradle/caches" -type f -name '*.jar' -print0)
+          echo "Runtime dependency jars and battle-data resource scan complete."
+
       - name: Locate and inspect Cobblemon bytecode
         shell: bash
         run: |
