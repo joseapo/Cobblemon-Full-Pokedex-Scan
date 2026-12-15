@@ -642,3 +642,34 @@ Usar el contrato de Cobblemon para identidad, caché y entrega privada al jugado
 7. No reutilizar sin cambios `CachedPlayerDataStoreFactory` si no podemos garantizar la seguridad de sus snapshots/escrituras; una factory propia puede implementar el mismo contrato con caché y cola ordenada.
 
 **Estado:** contrato oficial de factory/backend y envío por jugador verificado en el tag 1.7.3. La sincronización de alto nivel queda respaldada por `DATA_SYNCHRONIZED` y `syncAllToPlayer`. Aún no se ha compilado la implementación del addon ni se ha inspeccionado el binario JAR exacto. La API del paquete cliente y el punto de integración del Mixin siguen pendientes.
+
+
+## Contrato concreto del paquete de sincronización (15 de diciembre de 2026)
+
+Se recuperaron las fuentes de estas clases desde el espejo comunitario público `MayIHaveK/cobblemon-1.7.3` (rama predeterminada), después de que las rutas raw del tag oficial no pudieran abrirse en esta sesión:
+
+- `api/storage/player/client/ClientInstancedPlayerData.kt`
+- `net/messages/client/SetClientPlayerDataPacket.kt`
+- `api/storage/player/PlayerInstancedDataStoreType.kt`
+- `api/storage/player/PlayerInstancedDataStoreTypes.kt`
+
+### Contrato observado en el espejo
+
+- `ClientInstancedPlayerData` requiere `encode(RegistryFriendlyByteBuf)`; por tanto, nuestra representación cliente debe implementar su serialización explícitamente.
+- `SetClientPlayerDataPacket` contiene `type`, `playerData` e `isIncremental`.
+- Al codificar, escribe el ID de tipo, el indicador incremental y después el contenido de `playerData`.
+- Al decodificar, lee el ID de tipo, resuelve el tipo con `PlayerInstancedDataStoreTypes.getTypeById`, lee el indicador incremental y llama al decoder registrado para ese tipo.
+- `PlayerInstancedDataStoreType` recibe el decoder del paquete, `afterDecodeAction` y una acción incremental opcional.
+- `PlayerInstancedDataStoreTypes.register(type)` registra el tipo en un mapa mutable indexado por ResourceLocation.
+
+### Consecuencia para nuestra implementación
+
+La representación cliente no puede ser solo un objeto de datos local: necesita implementar `encode(buf)` y tener un decoder simétrico que reconstruya el paquete para el tipo registrado. El registro del tipo debe existir tanto en el entorno cliente como en el servidor antes de que se procese un paquete con ese ID. El identificador del tipo debe ser estable y propio del addon.
+
+El paquete genérico ya pertenece a Cobblemon; no debemos registrar otro paquete con el mismo propósito ni inventar un canal duplicado. La factory de Cobblemon puede seguir siendo responsable de enviar el objeto cliente al jugador propietario, mientras que nuestro tipo decide cómo decodificarlo y aplicarlo en el cliente.
+
+### Límite de verificación
+
+Estos detalles provienen del espejo comunitario, no de una inspección directa del JAR oficial Fabric `kF7CvxTo`. Las clases oficiales de tipo/registro y el contrato de factory/backend ya se habían inspeccionado en el tag upstream 1.7.3, y concuerdan con estas firmas, pero la equivalencia binaria exacta del paquete y la interfaz cliente sigue pendiente. No se debe tratar este hallazgo como compilación ni como prueba funcional.
+
+**Estado:** contrato de serialización y decoder localizado en el espejo; verificación oficial del binario, compilación y pruebas de ida/vuelta cliente-servidor pendientes. No se añadió código de gameplay.
