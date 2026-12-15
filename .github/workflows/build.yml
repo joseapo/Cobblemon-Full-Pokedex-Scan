@@ -50,7 +50,6 @@ jobs:
             fi
           done < <(find "$HOME/.gradle/caches" -type f -name '*.jar' -print0)
           echo "Runtime dependency jars and battle-data resource scan complete."
-          # Cobblemon packages its Showdown battle data as a nested ZIP resource.
           TARGET='com/cobblemon/mod/common/client/gui/pokedex/PokedexGUI.class'
           COBBLEMON_JAR=''
           while IFS= read -r -d '' CANDIDATE; do
@@ -106,10 +105,12 @@ jobs:
           sha256sum "$JAR" | tee -a diagnostics/artifact.txt
           jar tf "$JAR" | grep -E '(pokemon/(Pokemon|FormData|Species)\\.class$|api/(pokemon|types|typesystem)/.*(ElementalType|ShowdownIdentifiable).*\\.class$)' > diagnostics/targeted-class-list.txt || true
           {
-            for CLASS in \
-              com.cobblemon.mod.common.pokemon.Pokemon \
-              com.cobblemon.mod.common.pokemon.FormData \
-              com.cobblemon.mod.common.pokemon.Species; do
+            for CLASS in \\
+              com.cobblemon.mod.common.pokemon.Pokemon \\
+              com.cobblemon.mod.common.pokemon.FormData \\
+              com.cobblemon.mod.common.pokemon.Species \\
+              com.cobblemon.mod.common.api.types.ElementalType \\
+              com.cobblemon.mod.common.api.data.ShowdownIdentifiable; do
               echo
               echo "===== $CLASS signatures ====="
               javap -classpath "$JAR" -p -s "$CLASS" || true
@@ -123,16 +124,18 @@ jobs:
             done < diagnostics/targeted-class-list.txt
           } > diagnostics/targeted-signatures.txt 2>&1
           {
-            for CLASS in \
-              com.cobblemon.mod.common.pokemon.Pokemon \
-              com.cobblemon.mod.common.pokemon.FormData; do
+            for CLASS in \\
+              com.cobblemon.mod.common.pokemon.Pokemon \\
+              com.cobblemon.mod.common.pokemon.FormData \\
+              com.cobblemon.mod.common.api.types.ElementalType \\
+              com.cobblemon.mod.common.api.data.ShowdownIdentifiable; do
               echo
               echo "===== $CLASS bytecode ====="
               javap -classpath "$JAR" -p -c "$CLASS" || true
             done
           } > diagnostics/targeted-bytecode.txt 2>&1
           echo "Targeted API inspection complete."
-          
+
       - name: Upload Cobblemon diagnostics
         uses: actions/upload-artifact@v4
         with:
