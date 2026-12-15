@@ -545,3 +545,21 @@ La secuencia de Cobblemon observada en su fuente de inicialización crea el `Pla
 - Si la API interna no ofrece acceso estable al administrador o el registro tardío no es seguro, usar almacenamiento propio con login sync explícito en lugar de forzar una integración frágil.
 
 Esta es una estrategia de ciclo de vida fundamentada en la secuencia de eventos, no una implementación probada. No se ha añadido todavía código de gameplay ni se afirma que la factory personalizada funcione.
+
+
+## Precisión del cierre seguro del servidor (15 de diciembre de 2026)
+
+Se revisó la semántica de los eventos de ciclo de vida de Fabric 1.21.1 en la documentación de la API cercana a la versión fijada por el proyecto (0.102.1; el proyecto usa 0.104.0):
+
+- `SERVER_STARTED` ocurre cuando el servidor ya está iniciado y está a punto de ejecutar su primer tick; los mundos ya están activos.
+- `SERVER_STOPPING` ocurre antes de cerrar el canal de red y antes de desconectar jugadores; los mundos siguen disponibles.
+- `SERVER_STOPPED` ocurre después de descargar mundos y jugadores.
+
+### Consecuencia para nuestro guardado
+
+- El guardado final propio debe comenzar en `SERVER_STOPPING` o antes, mientras el estado de los jugadores todavía está disponible. No se debe depender exclusivamente de `SERVER_STOPPED` para leer datos de jugadores.
+- Las escrituras pendientes deben drenarse/esperarse de forma acotada y con resultado verificable antes de terminar el servicio de persistencia. Si no se puede confirmar una escritura, se registra el fallo y se conserva el último archivo válido; nunca se reemplaza con un snapshot incompleto.
+- El guardado al desconectarse cada jugador y el guardado periódico siguen siendo necesarios; el cierre del servidor es una última barrera, no el único mecanismo.
+- Esta semántica de Fabric no demuestra por sí sola el orden de los callbacks internos de Cobblemon ni resuelve la descarga pendiente del artefacto oficial 1.7.3.
+
+**Estado:** semántica de eventos de Fabric corroborada en documentación 1.21.1; el código de persistencia aún no está implementado ni probado.
