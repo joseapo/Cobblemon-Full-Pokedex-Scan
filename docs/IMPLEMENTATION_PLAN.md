@@ -385,3 +385,18 @@ Para reducir riesgo, el primer prototipo debe sincronizar snapshots completos y 
 5. No se aceptan paquetes cliente que intenten escribir el progreso de investigación de otro jugador.
 
 Los deltas y la optimización de tráfico se posponen hasta que la persistencia, la sincronización inicial y la recuperación tras reconexión estén probadas.
+
+
+## Base de proyecto Fabric añadida (15 de diciembre de 2026)
+
+Se añadió a la rama `feature/pokedex-scan-foundation` una estructura inicial de desarrollo:
+
+- `settings.gradle` y `gradle.properties`.
+- `build.gradle` con Fabric Loom y dependencias de Minecraft 1.21.1, Fabric API y el artefacto Fabric de Cobblemon 1.7.3.
+- `fabric.mod.json` con el punto de entrada común.
+- Clase Java mínima de inicialización.
+- `.gitignore` para salidas locales de Gradle e IDE.
+
+La versión exacta de Cobblemon se fijó con el ID de Modrinth `kF7CvxTo`. La página de publicación declara Fabric, Minecraft 1.21.1 y Java 21.
+
+**Límite actual:** esta estructura todavía no se ha compilado. No se ha añadido la lógica de escaneo, almacenamiento, sincronización ni interfaz. Tampoco se ha elegido una licencia para el proyecto. El siguiente paso es validar el build con JDK 21 y resolver cualquier ajuste de Gradle/dependencias antes de integrar APIs internas de Cobblemon.
