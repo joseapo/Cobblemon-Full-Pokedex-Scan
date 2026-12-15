@@ -184,3 +184,28 @@ A separate per-player research store remains conceptually clean because scan sta
 - a tightly scoped extension of the existing Pokédex record/UI only if it can preserve backward compatibility and not touch caught progress.
 
 No implementation decision is final until the official Cobblemon 1.7.3 Fabric artifact confirms these APIs and their accessibility.
+
+
+## Persistencia fiable del progreso de escaneo
+
+La investigación de almacenamiento reveló que no basta con asumir que cualquier almacén personalizado recibe guardados periódicos automáticamente. Para evitar el equivalente a perder una partida por no guardar, la implementación debe cumplir estas reglas:
+
+- Un nuevo escaneo debe marcar el registro de investigación como pendiente de persistencia y solicitar su guardado en cuanto el cambio sea aceptado por el servidor.
+- El guardado inmediato no debe bloquear innecesariamente el hilo principal del juego. Si la escritura se realiza de forma asíncrona, los datos deben copiarse de forma segura y las escrituras deben conservar su orden para no sobrescribir un estado más reciente con uno antiguo.
+- Mantener un guardado periódico como segunda protección, además del guardado al desconectarse el jugador y al detenerse el servidor.
+- No depender únicamente del evento de cierre: los cierres inesperados pueden impedir que se ejecute.
+- Usar escrituras resistentes a interrupciones cuando el backend lo permita (por ejemplo, escribir un archivo temporal y reemplazar el anterior de forma atómica), y conservar el último guardado válido.
+- Si una escritura falla, mantener el registro marcado como pendiente, registrar el error y reintentar de forma controlada. No informar ni asumir que el dato ya quedó persistido cuando el backend no lo confirmó.
+- Guardar por UUID del jugador y por especie/forma exacta. Nunca mezclar el progreso de investigación de distintos jugadores.
+- Evitar escrituras duplicadas cuando el jugador escanea repetidamente una forma que ya está investigada.
+
+### Criterio de aceptación de persistencia
+
+1. Escanear una forma nueva y comprobar que el backend confirma el guardado sin esperar a cerrar el juego.
+2. Desconectarse inmediatamente después del escaneo y volver a entrar: la investigación debe seguir ahí.
+3. Reiniciar normalmente el servidor: la investigación debe seguir ahí.
+4. Simular o provocar un fallo de escritura: el error debe quedar registrado y el dato debe permanecer pendiente para reintento; no debe desaparecer silenciosamente.
+5. Confirmar que los guardados periódicos y de cierre no revierten un estado más reciente.
+6. Probar dos jugadores: el guardado de uno nunca debe modificar el registro del otro.
+
+Esta sección define requisitos de diseño; todavía no afirma que exista código de guardado implementado ni que el backend definitivo esté elegido.
