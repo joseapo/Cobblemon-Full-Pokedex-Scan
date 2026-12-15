@@ -514,3 +514,16 @@ En el espejo, Cobblemon crea el manager durante SERVER_STARTING y llama a setup(
 - Equivalencia exacta del espejo con el tag oficial 1.7.3 y compatibilidad binaria: pendiente.
 - Descarga/inspección del JAR Fabric exacto kF7CvxTo: pendiente; la página de Modrinth confirma versión, loader, Minecraft y coordenadas Maven, pero la descarga directa no se completó en esta sesión.
 - No se añadió listener, Mixin ni código de gameplay. La implementación espera la verificación del artefacto oficial y del ciclo de vida.
+
+
+## Firma y orden exactos del evento en el espejo (15 de diciembre de 2026, ampliación)
+
+Se recuperaron los archivos usando las rutas correctas del árbol del espejo comunitario:
+
+- PokemonScannedEvent.kt confirma el constructor con player: ServerPlayer, scannedPokemonEntityData: PokedexEntityData y scannedEntity: ScannableEntity. isOwned se calcula comparando el UUID del dueño del Pokémon con el UUID del jugador.
+- FinishScanningHandler.kt confirma el orden concreto: valida entidad/rango/tiempo; resuelve PokedexEntityData; obtiene newInformation; si la entidad es un PokemonEntity cuyo owner es el jugador, llama a dex.catch(scannableEntity.pokemon); en caso contrario llama a dex.encounter(pokedexEntityData); luego publica POKEMON_SCANNED y envía ServerConfirmedRegisterPacket al jugador.
+- Por tanto, el addon debe escuchar POKEMON_SCANNED y usar scannedPokemonEntityData.getApparentSpecies()/getApparentForm() como entrada de investigación. No debe llamar a dex.catch ni dex.encounter, ni intentar impedir el comportamiento normal del escáner. Para un Pokémon salvaje no propietario, el handler de Cobblemon registra encounter; eso no equivale a captura.
+- SetClientPlayerDataPacket.kt confirma que el paquete transporta el ID del tipo, el indicador incremental y los datos serializados; decode resuelve el tipo en PlayerInstancedDataStoreTypes y usa su decoder.
+- SetClientPlayerDataHandler.kt confirma que el cliente ejecuta incrementalAfterDecodeAction o afterDecodeAction según el indicador. La sincronización del estado de investigación puede aprovechar este mecanismo si se verifica la inicialización del tipo antes de recibir paquetes.
+
+Estos archivos pertenecen al espejo comunitario MayIHaveK/cobblemon-1.7.3. Aún no equivalen a una comprobación del JAR oficial kF7CvxTo; no se implementa el listener hasta cerrar esa verificación y el ciclo de vida.
