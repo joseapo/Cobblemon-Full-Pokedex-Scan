@@ -1100,7 +1100,20 @@ Cuando un intercambio se completa correctamente:
 
 Cobblemon dispone de intercambio entre jugadores: se inicia mirando al otro jugador y usando la interacción de intercambio; ambos ofrecen un Pokémon del equipo y confirman. La guía oficial actualmente publicada describe este flujo para Cobblemon 1.8.4; la existencia del intercambio es anterior y consta en el historial de Cobblemon. Para nuestro objetivo de Cobblemon 1.7.3, hay que verificar el punto exacto de integración en el JAR objetivo antes de implementar.
 
-Punto de integración a investigar: evento posterior a intercambio completado (TradeEvent.Post / observable de intercambio completado), que debe exponer ambos participantes y los dos Pokémon transferidos. Verificar firmas y orden en el bytecode oficial 1.7.3. No registrar progreso desde la oferta ni desde la aceptación previa: únicamente desde la finalización exitosa.
+### Punto de integración verificado en el código oficial de Cobblemon 1.7.3
+
+La etiqueta oficial `1.7.3` del repositorio de Cobblemon permite confirmar el flujo exacto:
+
+- `CobblemonEvents.TRADE_EVENT_PRE` es un `CancelableObservable<TradeEvent.Pre>`; `TRADE_EVENT_POST` es un `EventObservable<TradeEvent.Post>`.
+- `TradeEvent.Post` expone `tradeParticipant1`, `tradeParticipant1Pokemon`, `tradeParticipant2` y `tradeParticipant2Pokemon`. Cada participante expone su UUID; para el intercambio nativo entre jugadores, `PlayerTradeParticipant` conserva el `ServerPlayer`.
+- En `TradeManager.performTrade(player1, pokemon1, player2, pokemon2)`, Cobblemon publica primero `TradeEvent.Pre(player1, pokemon2, player2, pokemon1)` dentro de `postThen`. Si el evento no cancela el intercambio, retira `pokemon1` de `player1` y `pokemon2` de `player2`, agrega `pokemon1` al equipo de `player2` y `pokemon2` al equipo de `player1`, aplica la lógica de evolución por intercambio y finalmente publica `TradeEvent.Post(player1, pokemon2, player2, pokemon1)`.
+- Por tanto, en ambos eventos el Pokémon asociado al participante 1 es el que recibe el participante 1; el asociado al participante 2 es el que recibe el participante 2. **No invertir ni volver a intercambiar estos campos al procesar el evento.**
+- `ActiveTrade.performTrade` llama a `TradeManager.performTrade` y después completa la transacción; la ruta de cancelación no publica `TRADE_EVENT_POST`. El evento posterior se publica después de mover los Pokémon y de intentar las evoluciones de intercambio.
+- La integración debe escuchar únicamente `TRADE_EVENT_POST`, validar que ambos participantes corresponden a jugadores reales y registrar para cada UUID el Pokémon que ese participante recibió. La clave de especie/forma debe derivarse del Pokémon transferido real, no del nombre del jugador ni de la oferta previa.
+
+Fuentes oficiales de la etiqueta 1.7.3: `TradeEvent.kt`, `CobblemonEvents.kt`, `TradeManager.kt`, `ActiveTrade.kt` y `TradeParticipant.kt` en el repositorio upstream. Esta es una verificación de código fuente oficial de la versión objetivo; aún falta compilar la integración y probarla dentro de Minecraft.
+
+No registrar progreso desde la oferta ni desde la aceptación previa: únicamente desde `TRADE_EVENT_POST`.
 
 Pruebas obligatorias:
 1. A entrega Charmander a B y recibe Bulbasaur: A conserva Charmander y registra Bulbasaur; B conserva Bulbasaur y registra Charmander.
