@@ -1123,3 +1123,25 @@ Pruebas obligatorias:
 5. Las formas se registran de manera independiente.
 6. Los datos se guardan por UUID y sobreviven desconexión/reinicio.
 
+
+
+## Fuente de datos de combate de Cobblemon 1.7.3: Showdown incluido (15 de diciembre de 2026)
+
+La inspección de los recursos de la etiqueta oficial `1.7.3` localizó estos archivos en el código upstream:
+
+- `common/src/main/resources/data/cobblemon/showdown.zip`: archivo de datos de batalla empaquetado dentro de los recursos de Cobblemon.
+- `common/src/main/resources/data/cobblemon/showdown.json`: metadato oficial que declara `showdownVersion: "16"` (raw: https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/resources/data/cobblemon/showdown.json).
+- Recurso ZIP oficial de la etiqueta: https://gitlab.com/cable-mc/cobblemon/-/blob/1.7.3/common/src/main/resources/data/cobblemon/showdown.zip.
+
+### Consecuencia técnica
+
+La fuente que debemos investigar primero para la efectividad de tipos no es una tabla manual ni una copia de una wiki: es el paquete de datos Showdown que Cobblemon 1.7.3 incorpora para su sistema de combate. Esto permite orientar la implementación hacia los mismos datos de combate de la versión objetivo y evita asumir que una tabla externa o la documentación de Cobblemon 1.8.4 es idéntica.
+
+### Límite de verificación
+
+- La ruta del ZIP y el metadato de versión 16 están identificados en la etiqueta oficial 1.7.3.
+- Aún falta extraer e inspeccionar el contenido exacto del ZIP desde el JAR Fabric remapeado `kF7CvxTo`, localizar el recurso de tabla de tipos y verificar su estructura/codificación.
+- La documentación de la tabla oficial disponible actualmente declara que fue comprobada con Cobblemon 1.8.4; no se usará como sustituto de la comprobación 1.7.3.
+- Se amplió el workflow de diagnóstico para extraer `data/cobblemon/showdown.zip` del JAR y buscar sus recursos `typechart`. El resultado de esa ejecución todavía está pendiente.
+
+**Estado:** origen de los datos de combate identificado en upstream 1.7.3; tabla concreta, ruta interna y formato de efectividad pendientes de inspección binaria. No se ha implementado aún el cálculo.
