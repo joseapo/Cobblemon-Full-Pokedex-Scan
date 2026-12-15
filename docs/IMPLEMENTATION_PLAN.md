@@ -269,3 +269,52 @@ La búsqueda web confirmó la etiqueta y el commit, pero todavía no se inspecci
 - https://gitlab.com/cable-mc/cobblemon/-/tags/1.7.3
 - https://gitlab.com/cable-mc/cobblemon/-/tree/1.7.3/fabric?ref_type=tags
 - https://modrinth.com/mod/cobblemon/version/kF7CvxTo
+
+## Inspección directa de la fuente oficial 1.7.3: almacén de datos por jugador
+
+Se inspeccionaron archivos Kotlin directamente desde la etiqueta oficial `1.7.3` de Cable/Cobblemon. Esto sustituye, para estos hallazgos, la dependencia anterior del espejo de GitHub.
+
+### Confirmado en la etiqueta oficial
+
+- `InstancedPlayerData` representa datos por jugador, contiene un UUID y expone `toClientData()`.
+- `PlayerInstancedDataStoreType` define un ID, un decodificador de `RegistryFriendlyByteBuf`, una acción posterior a la decodificación y una acción incremental opcional.
+- `PlayerInstancedDataStoreTypes.types` es un mapa mutable. Su función `register(type)` añade tipos nuevos al mapa y `getTypeById(id)` los recupera.
+- El comentario de `PlayerInstancedDataStoreManager` describe explícitamente cómo añadir un tipo nuevo: crear el modelo servidor, el modelo cliente y asociar el tipo a un `PlayerInstancedDataFactory`.
+- `PlayerInstancedDataStoreManager.setFactory(factory, type)` permite asociar un factory a un tipo. `get`, `saveSingle`, `saveAllStores`, `onPlayerDisconnect` y `syncAllToPlayer` recorren los factories registrados.
+- `CachedPlayerDataStoreFactory` carga por UUID, mantiene una caché por UUID, guarda al desconectarse y envía `SetClientPlayerDataPacket` al jugador al que pertenece el registro.
+- `Cobblemon.initialize()` crea el manager durante `SERVER_STARTING`, ejecuta `setup(server)`, y después registra explícitamente factories para GENERAL y POKEDEX. En `SERVER_STOPPED` llama `saveAllStores()` y apaga el executor.
+- El manager programa guardados periódicos solo para `GENERAL` y `POKEDEX` (intervalo de 120 segundos después de un retraso inicial de 30 segundos). No crea automáticamente una tarea periódica para un tipo personalizado.
+
+### Consecuencia de arquitectura
+
+Hay una ruta de extensión real en el código oficial para registrar un tipo de datos propio y un factory; por tanto, no es correcto afirmar que el registro personalizado esté completamente cerrado o hardcodeado. Sin embargo, el addon debe encargarse de:
+1. Registrar su `PlayerInstancedDataStoreType` antes de que se reciban paquetes de ese tipo.
+2. Crear y registrar su factory en el manager para cada servidor, respetando el ciclo de vida de `Cobblemon.playerDataManager`.
+3. Programar su propio guardado periódico: el manager no lo hace para tipos ajenos a GENERAL/POKEDEX.
+4. Implementar el backend con persistencia robusta, guardado al desconectar y guardado final.
+5. Verificar el despacho del paquete y la resolución del decodificador en el cliente para confirmar que el mapa mutable de tipos es el registro utilizado en recepción.
+6. Evitar condiciones de carrera de inicialización entre el addon y Cobblemon en `SERVER_STARTING`.
+
+### Límites de lo verificado
+
+La fuente oficial confirma las interfaces y métodos anteriores, pero todavía falta verificar directamente el código de recepción de `SetClientPlayerDataPacket`, el orden exacto de inicialización entre mods en Fabric y una compilación contra el artefacto 1.7.3. Tampoco existe todavía código de nuestra implementación. La ruta del almacén personalizado es ahora una candidata técnicamente fundada, no una solución ya probada.
+
+Archivos oficiales inspeccionados:
+- `common/.../api/storage/player/InstancedPlayerData.kt`
+- `common/.../api/storage/player/PlayerInstancedDataFactory.kt`
+- `common/.../api/storage/player/PlayerInstancedDataStoreManager.kt`
+- `common/.../api/storage/player/PlayerInstancedDataStoreType.kt`
+- `common/.../api/storage/player/PlayerInstancedDataStoreTypes.kt`
+- `common/.../api/storage/player/adapter/PlayerDataStoreBackend.kt`
+- `common/.../api/storage/player/factory/CachedPlayerDataStoreFactory.kt`
+- `common/.../Cobblemon.kt`
+
+Fuentes de código oficial:
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/InstancedPlayerData.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/PlayerInstancedDataFactory.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/PlayerInstancedDataStoreManager.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/PlayerInstancedDataStoreType.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/PlayerInstancedDataStoreTypes.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/adapter/PlayerDataStoreBackend.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/api/storage/player/factory/CachedPlayerDataStoreFactory.kt
+- https://gitlab.com/cable-mc/cobblemon/-/raw/1.7.3/common/src/main/kotlin/com/cobblemon/mod/common/Cobblemon.kt
