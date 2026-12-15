@@ -78,3 +78,22 @@ Current code only validates that the event has a server player and emits a debug
 - The exact species resource ID and form identifier accessors to use as stable persistence keys.
 
 No progress persistence or Pokédex UI mutation is implemented by the listener yet.
+
+
+## Stable species/form identity verified against the 1.7.3 artifact
+
+The same runtime artifact's bytecode signatures confirm:
+
+- `Species.getResourceIdentifier(): net.minecraft.util.Identifier`
+- `FormData.getName(): java.lang.String`
+- `PokedexEntityData.getApparentSpecies(): Species`
+- `PokedexEntityData.getApparentForm(): FormData`
+
+The first two are the identity fields used by `PokemonResearchKey`:
+
+- `speciesId`: `Species.getResourceIdentifier().toString()`, including its namespace.
+- `formId`: `FormData.getName()`, the raw internal form data name, not `getTranslatedName()` or any display label.
+
+The key is a two-field value object, not a concatenated string, so species and form boundaries remain unambiguous. Blank IDs are rejected rather than silently folded into a default entry. The factory reads the apparent species/form from `PokedexEntityData` to respect the identity Cobblemon exposes for the scan, including disguise behavior.
+
+The current event listener now resolves this key and logs the player UUID, species ID, form ID, and `event.isOwned()` for diagnostics. It still does not write player progress. This confirms compile-time API integration only; a live in-game scan test is still required.
