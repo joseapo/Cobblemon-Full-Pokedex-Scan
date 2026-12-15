@@ -56,7 +56,7 @@ CobblemonEvents.POKEMON_SCANNED.subscribe(
 
 The callback returns `kotlin.Unit.INSTANCE`, matching Cobblemon's Kotlin reactive observable API. The listener is registered from the Fabric common initializer.
 
-Current code only validates that the event has a server player and emits a debug log with that player's UUID. It deliberately does **not** mutate scan progress yet. This is an integration smoke-test seam; progress writes must wait until the independent per-player data store and persistence lifecycle are ready.
+The current listener validates the event, derives the apparent species/form key, and records it through the UUID-keyed player progress repository. It immediately attempts to save the changed record. If persistence fails, the repository retains the UUID as dirty so the periodic autosave or shutdown path can retry. The listener does not write Cobblemon's native Pokédex data.
 
 ## Integration rules for Full Pokedex Scan
 
@@ -75,9 +75,9 @@ Current code only validates that the event has a server player and emits a debug
 - Whether all target entity implementations that should be scannable implement `ScannableEntity` in the same way.
 - Runtime behavior for disguise-based species/form presentation.
 - In-game test that the add-on records only the scanning player and persists the scan independently from the native Pokédex item.
-- The exact species resource ID and form identifier accessors to use as stable persistence keys.
+- Runtime behavior for disguise-based species/form presentation.
 
-No progress persistence or Pokédex UI mutation is implemented by the listener yet.
+Progress persistence is now connected to the listener. Pokédex UI mutation is not implemented yet.
 
 
 ## Stable species/form identity verified against the 1.7.3 artifact
@@ -96,4 +96,4 @@ The first two are the identity fields used by `PokemonResearchKey`:
 
 The key is a two-field value object, not a concatenated string, so species and form boundaries remain unambiguous. Blank IDs are rejected rather than silently folded into a default entry. The factory reads the apparent species/form from `PokedexEntityData` to respect the identity Cobblemon exposes for the scan, including disguise behavior.
 
-The current event listener now resolves this key and logs the player UUID, species ID, form ID, and `event.isOwned()` for diagnostics. It still does not write player progress. This confirms compile-time API integration only; a live in-game scan test is still required.
+The current event listener resolves this key, records the scan for the event's player UUID, and attempts an immediate save. The repository keeps failed writes pending for retry. This confirms source/compile integration only; a live in-game scan test is still required.
