@@ -1083,3 +1083,30 @@ El estado de capturado representa un registro histórico del jugador: haber capt
 
 Verificación técnica pendiente antes de implementar: inspeccionar el flujo nativo de Cobblemon 1.7.3 al depositar/retirar Pokémon desde PC y confirmar en qué momento se registra la captura en la Pokédex nativa. La integración debe respetar ese flujo y no duplicarlo ni modificarlo. Añadir pruebas para depósito, retiro, cambio repetido entre cajas/equipo, reinicio y separación por UUID.
 
+## Registro de capturas al intercambiar Pokémon entre jugadores (15 de diciembre de 2026)
+
+Esta regla se refiere al intercambio jugador contra jugador de Cobblemon, no al movimiento entre equipo y PC.
+
+Cuando un intercambio se completa correctamente:
+- El jugador que entrega su Pokémon conserva para siempre su registro histórico de capturado para esa especie y forma.
+- El jugador que recibe el Pokémon registra esa especie y forma como capturada, si todavía no la tenía registrada.
+- El otro participante aplica la misma regla a su Pokémon recibido.
+- Ningún registro histórico se elimina por entregar, intercambiar o dejar de poseer un ejemplar.
+- Si el receptor ya tenía esa especie/forma registrada, el intercambio no duplica ni altera el progreso.
+- La operación se aplica solo después de que Cobblemon confirme el intercambio completado; una solicitud rechazada, cancelada, expirada o fallida no concede capturas.
+- Cada registro se escribe en el perfil UUID del jugador que recibió el Pokémon, usando la especie y forma reales del ejemplar transferido.
+- No se debe copiar el historial del dueño anterior, transferir su progreso de escaneo ni atribuir el Pokémon recibido al jugador equivocado.
+- Intercambiar una forma no marca automáticamente otras formas como capturadas.
+
+Cobblemon dispone de intercambio entre jugadores: se inicia mirando al otro jugador y usando la interacción de intercambio; ambos ofrecen un Pokémon del equipo y confirman. La guía oficial actualmente publicada describe este flujo para Cobblemon 1.8.4; la existencia del intercambio es anterior y consta en el historial de Cobblemon. Para nuestro objetivo de Cobblemon 1.7.3, hay que verificar el punto exacto de integración en el JAR objetivo antes de implementar.
+
+Punto de integración a investigar: evento posterior a intercambio completado (TradeEvent.Post / observable de intercambio completado), que debe exponer ambos participantes y los dos Pokémon transferidos. Verificar firmas y orden en el bytecode oficial 1.7.3. No registrar progreso desde la oferta ni desde la aceptación previa: únicamente desde la finalización exitosa.
+
+Pruebas obligatorias:
+1. A entrega Charmander a B y recibe Bulbasaur: A conserva Charmander y registra Bulbasaur; B conserva Bulbasaur y registra Charmander.
+2. Repetir el intercambio no duplica ni revierte registros.
+3. Si uno ya tenía registrada la especie/forma recibida, su progreso permanece intacto.
+4. Si el intercambio se cancela o falla, ninguno obtiene capturas nuevas.
+5. Las formas se registran de manera independiente.
+6. Los datos se guardan por UUID y sobreviven desconexión/reinicio.
+
