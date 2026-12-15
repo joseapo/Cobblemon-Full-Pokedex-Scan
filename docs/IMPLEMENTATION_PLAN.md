@@ -893,3 +893,47 @@ Por tanto, el dato de shiny observado pertenece al registro nativo de la Pokéde
 La separación de campos de `FormDexRecord` y el comportamiento de `encountered` se identificaron en el análisis de fuente de Cobblemon 1.7.3; esa clase y su ruta exacta de mutación shiny todavía no están incluidas en el artefacto de bytecode inspeccionado directamente en esta sesión. Por ello, aún no se afirma que el shiny de un escaneo se haya probado funcionalmente contra el binario objetivo.
 
 **Próximo paso:** ampliar el diagnóstico del JAR oficial para inspeccionar `FormDexRecord`, `PokedexManager.encounter(PokedexEntityData)` y la extracción de variaciones shiny desde `PokedexEntityData`; después añadir una prueba de integración para shiny escaneado sin captura.
+
+
+## Verificación de shiny observado durante escaneo (15 de diciembre de 2026)
+
+Se inspeccionó el bytecode del JAR Fabric remapeado por Loom de Cobblemon 1.7.3, descargado mediante el workflow diagnóstico exitoso:
+
+- Run: https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan/actions/runs/49581137682
+- Commit diagnóstico: `6dca547e09b2742a69edeb6a3f4460c6a1fc4c78`
+- Artefacto: `cobblemon-1.7.3-bytecode-diagnostics` (ID `16900875801`)
+- SHA-256 del JAR remapeado en esta ejecución: `959a4e7f98de33a4bd962b12246acf3d8b4245d47a49bd37d015dc7067597823`
+
+### Flujo confirmado en el bytecode
+
+- `FinishScanningHandler.handle(...)` obtiene el `PokedexEntityData` del objetivo escaneado.
+- Para un Pokémon salvaje/no perteneciente al jugador, llama a `PokedexManager.encounter(PokedexEntityData)`; la ruta de un Pokémon que pertenece al jugador llama a `catch(Pokemon)`.
+- `PokedexManager.encounter(PokedexEntityData)` obtiene la especie aparente y el nombre interno de la forma aparente, obtiene/crea el registro correspondiente y llama a `FormDexRecord.encountered(PokedexEntityData)`.
+- `FormDexRecord.encountered(...)` utiliza el progreso `ENCOUNTERED`, no `CAUGHT`.
+- Durante `addInformation(...)`, Cobblemon lee `PokedexEntityData.getPokemon().getShiny()` y añade al conjunto `seenShinyStates` el valor `shiny` o `normal`.
+- `FormDexRecord.encode/decode` serializa y restaura tanto `seenShinyStates` como el progreso de conocimiento. El registro del jugador también forma parte del sistema nativo de datos de Pokédex.
+
+### Conclusión técnica
+
+El bytecode confirma que el escaneo salvaje de un shiny registra el estado shiny observado en el `FormDexRecord` nativo mientras el progreso se mantiene en `ENCOUNTERED`; no necesita ni debe convertirse en `CAUGHT`. La observación shiny no necesita duplicarse en el almacén de investigación del addon.
+
+Esto es una verificación del comportamiento del código de Cobblemon 1.7.3, no una prueba de juego en ejecución. La aceptación final todavía debe incluir una prueba dentro de Minecraft: escanear un shiny salvaje, confirmar que la Pokédex lo recuerda como shiny visto, confirmar que no aparece como capturado y comprobar que persiste tras salir y volver a entrar.
+
+Esta sección actualiza y reemplaza la limitación de verificación escrita en la sección anterior sobre shiny escaneados.
+
+## Información de fortalezas y debilidades por tipo
+
+Se añade como requisito de diseño de la Pokédex ampliada una sección que explique las relaciones de tipos del Pokémon investigado.
+
+- Mostrar por separado la eficacia ofensiva de sus tipos (contra qué tipos sus movimientos de ese tipo son supereficaces) y sus debilidades/resistencias defensivas (qué tipos de ataques le hacen más o menos daño).
+- Calcular los resultados usando la tabla de efectividad de tipos de Cobblemon/la versión objetivo, no mediante listas escritas manualmente para cada especie.
+- Para Pokémon de tipo dual, calcular el multiplicador combinado de ambos tipos. Mostrar inmunidades y resistencias múltiples correctamente, evitando simplificar todo a “fuerte” o “débil”.
+- Ejemplo de presentación para Charmander (tipo Fuego): ofensivamente, Fuego es supereficaz contra Planta, Hielo, Bicho y Acero; defensivamente, Fuego recibe daño supereficaz de Agua, Tierra y Roca, y resiste Fuego, Planta, Hielo, Bicho y Acero.
+- La sección debe usar claves de traducción para español e inglés. Cambiar el idioma no debe cambiar ni reiniciar el progreso de investigación.
+- Esta información debe estar disponible al escanear/investigar, sin exigir captura. No debe alterar registros, estadísticas ni filtros de capturas.
+
+### Verificación pendiente
+
+Antes de implementarlo, localizar en el artefacto Cobblemon 1.7.3 la API o los datos oficiales de tipos y efectividad para reutilizar sus reglas. Añadir pruebas para tipo simple, tipo dual, resistencia doble, debilidad doble e inmunidad. No asumir que “fuerte contra” describe automáticamente la defensa del Pokémon: la interfaz debe separar claramente ataque y defensa.
+
+**Estado:** requisito de producto aceptado; todavía no implementado ni verificado contra la API de tipos del binario.
