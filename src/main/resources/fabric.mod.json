@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemon_full_pokedex_scan",
+  "version": "${version}",
+  "name": "Cobblemon Full Pokedex Scan",
+  "description": "A player-specific research layer that reveals Pokédex information through scanning without granting capture progress.",
+  "authors": [
+    "joseapo"
+  ],
+  "contact": {
+    "sources": "https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.joseapo.cobblemonpokedexscan.CobblemonFullPokedexScan"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": ">=1.7.3"
+  }
+}
