@@ -61,3 +61,28 @@ Therefore, immunity must not be treated as another stage and must not be cancell
 - [x] Default type chart located and inspected.
 - [x] Dual-type stage summation and separate immunity check verified in bundled `sim/dex.js`.
 - [ ] Confirm the exact Cobblemon-side API/path used at runtime to obtain a Pokémon's current form typings before wiring the UI to it.
+
+
+## Cobblemon Pokémon typing API (1.7.3 source mirror; bytecode verification pending)
+
+The 1.7.3 source mirror exposes the runtime access path needed by the Pokédex:
+
+- `Pokemon.types` delegates directly to `pokemon.form.types`.
+- `Pokemon.primaryType` and `Pokemon.secondaryType` likewise delegate to the current `form`.
+- `FormData.types` returns the form's primary type and, when present, secondary type.
+- `FormData.primaryType` falls back to the species primary type when the form does not override it.
+- `FormData.secondaryType` falls back to the species secondary type only when both form-specific type overrides are absent. This preserves the intended distinction between inheriting the base typing and explicitly defining a form typing.
+- `ElementalType` implements `ShowdownIdentifiable`; its `showdownId()` supplies a stable Showdown identifier independent of translated display text.
+
+### Implementation rule
+
+For an actual Pokémon instance, read `pokemon.types` (or `pokemon.form.types`), not `pokemon.species.types`. The species-level list can be wrong for a regional or special form. Convert each returned `ElementalType` through `showdownId()` for lookup in the bundled Showdown chart. Use `displayName` only for UI presentation.
+
+For scanned entities represented as `PokedexEntityData` rather than a live `Pokemon`, inspect its exact 1.7.3 type/form access path before choosing an adapter; do not fabricate a Pokémon instance or silently fall back to base species typing.
+
+### Verification status
+
+- [x] Source mirror shows `Pokemon.types -> form.types`.
+- [x] Source mirror shows form-aware type fallback behavior.
+- [x] Source mirror shows `ElementalType` implements `ShowdownIdentifiable`.
+- [ ] Verify these exact members against the official Cobblemon 1.7.3 Fabric artifact bytecode before compiling the integration.
