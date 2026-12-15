@@ -18,20 +18,32 @@
 ## Data integrity rules
 
 - Treat Pokédex seen/encountered progress and caught/obtained progress as separate states.
-- Use the scan/encounter path for scan knowledge. Do not call the capture/obtain path from scan handling.
+- Use the scan callback for scan-specific behavior. Do not call the capture/obtain path from scan handling.
 - Preserve existing player data and ordinary capture behavior.
 - Avoid globally completing the Pokédex or changing catch statistics.
 
 ## Implementation investigation
 
-Cobblemon's 1.7.0 changelog documents PokedexManager.obtain as the Java-friendly replacement for .catch. The project must therefore be careful not to invoke obtain when handling a scan. The Cobblemon 1.7.x API and bytecode will be checked against the exact 1.7.3 Fabric artifact before choosing the hook and record-update method.
+Cobblemon's 1.7.0 changelog documents `PokedexManager.obtain` as the Java-friendly replacement for `.catch`. The project must therefore be careful not to invoke `obtain` when handling a scan.
+
+The official Molang Pokédex documentation distinguishes `has_seen(species, form)` from `has_caught(species, form)`, and describes `see(pokemon)` and `catch(pokemon)` as separate operations. It also documents `get_species_record(species)`, which returns a query structure for accessing and modifying a species dex record.
 
 ## Verified technical leads
 
-- Cobblemon exposes the `pokemon_scanned` Molang callback (documented in the 1.7.0 changelog).
+- Cobblemon 1.7.0+ provides a `pokemon_scanned` Molang callback. This is a real scan-specific callback, not merely a guessed Java event name.
+- The 1.7.0 changelog states that Molang callbacks are registered as data resources and that callback context properties are available through `q.` as well as `c.`.
 - The Pokédex manager has distinct encounter paths for `Pokemon` and `PokedexEntityData`; a third-party Cobblemon mod demonstrates Mixin injection into both `PokedexManager.encounter(...)` overloads.
-- The Pokédex API distinguishes `see(...)` from `catch(...)`; the Java-facing capture method was renamed to `obtain` in 1.7.0. The implementation must use only the seen/encounter path when handling a scan.
-- These are verified investigation leads, not yet a completed implementation. Exact 1.7.3 method signatures and the supported way to mark all information fields complete still need validation against the target artifact.
+- The Pokédex API distinguishes seen from caught state, and the Java-facing capture method was renamed to `obtain` in 1.7.0.
+- The Pokédex documentation exposes `get_species_record(species)` as a way to access and modify a species dex record.
+
+These findings make a datapack/Molang-first prototype worth investigating before writing a Java Mixin. However, the exact callback payload and the exact record methods/fields that control full information are not yet verified for Cobblemon 1.7.3. We must not assume that firing `pokemon_scanned` or marking a species seen automatically reveals moves, drops, and every other information panel.
+
+## Next technical questions
+
+1. What exact values are available in the `pokemon_scanned` callback context in Cobblemon 1.7.3 (especially the player and scanned Pokémon/species/form)?
+2. Which `SpeciesDexRecord` fields or methods control each Pokédex information section?
+3. Can the callback safely update only the scanned form's record, while leaving caught state unchanged?
+4. Is a datapack callback sufficient, or is a small Fabric sidemod required for record manipulation?
 
 ## Acceptance tests
 
