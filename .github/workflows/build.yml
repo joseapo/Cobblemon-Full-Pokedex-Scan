@@ -85,7 +85,7 @@ jobs:
           path: diagnostics/showdown*
           if-no-files-found: error
 
-      - name: Locate and inspect Cobblemon bytecode
+      - name: Inspect targeted Cobblemon type APIs
         shell: bash
         run: |
           set -euo pipefail
@@ -98,82 +98,41 @@ jobs:
             fi
           done < <(find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' -print0)
           if [[ -z "$JAR" ]]; then
-            echo "Could not locate jar containing $TARGET."
-            find "$GITHUB_WORKSPACE" "$HOME/.gradle" -type f -name '*.jar' | grep -i cobblemon | head -n 80 || true
+            echo "Could not locate remapped Cobblemon jar."
             exit 1
           fi
           mkdir -p diagnostics
           echo "Resolved/remapped jar: $JAR" | tee diagnostics/artifact.txt
           sha256sum "$JAR" | tee -a diagnostics/artifact.txt
-          jar tf "$JAR" | grep -E '(FormDexRecord|SpeciesDexRecord|PokedexManager|PokedexEntityData|FinishScanningHandler|PokemonScannedEvent|PokedexGUI|PokedexEntry|PokedexForm|FormData|Species|ClientPokedexManager|SetClientPlayerDataPacket|Type|Effectiveness|Damage|Battle).*\.class$' | tee diagnostics/class-list.txt || true
-
-          CLASSES=(
-            com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
-            com.cobblemon.mod.common.pokemon.FormData
-            com.cobblemon.mod.common.pokemon.Species
-            com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry
-            com.cobblemon.mod.common.api.pokedex.entry.PokedexForm
-            com.cobblemon.mod.common.api.storage.player.client.ClientPokedexManager
-            com.cobblemon.mod.common.api.events.pokedex.scanning.PokemonScannedEvent
-            com.cobblemon.mod.common.net.messages.client.SetClientPlayerDataPacket
-          )
-          for CLASS in "${CLASSES[@]}"; do
-            {
-              echo
-              echo "===== $CLASS ====="
-              javap -classpath "$JAR" -p -s "$CLASS" || true
-            } >> diagnostics/javap.txt 2>&1
-          done
-
+          jar tf "$JAR" | grep -E '(pokemon/(Pokemon|FormData|Species)\\.class$|api/(pokemon|types|typesystem)/.*(ElementalType|ShowdownIdentifiable).*\\.class$)' > diagnostics/targeted-class-list.txt || true
           {
-            echo "===== PokedexGUI bytecode ====="
-            javap -classpath "$JAR" -p -c com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI
             for CLASS in \
+              com.cobblemon.mod.common.pokemon.Pokemon \
               com.cobblemon.mod.common.pokemon.FormData \
-              com.cobblemon.mod.common.pokemon.Species \
-              com.cobblemon.mod.common.api.pokedex.entry.PokedexForm \
-              com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry; do
+              com.cobblemon.mod.common.pokemon.Species; do
               echo
-              echo "===== $CLASS bytecode ====="
-              javap -classpath "$JAR" -p -c "$CLASS"
+              echo "===== $CLASS signatures ====="
+              javap -classpath "$JAR" -p -s "$CLASS" || true
             done
-          } > diagnostics/behavior.txt 2>&1
-
-          {
-            echo "===== Candidate record/scanner classes ====="
             while IFS= read -r CLASS_PATH; do
               CLASS="${CLASS_PATH%.class}"
-              CLASS="${CLASS//\//.}"
+              CLASS="${CLASS//\\//.}"
               echo
               echo "===== $CLASS signatures ====="
               javap -classpath "$JAR" -p -s "$CLASS" || true
-              echo
-              echo "===== $CLASS bytecode ====="
-              javap -classpath "$JAR" -p -c "$CLASS" || true
-            done < diagnostics/class-list.txt
-          } > diagnostics/records-and-scanner.txt 2>&1
-
-          # Collect candidate type and battle classes for targeted API inspection.
-          grep -Ei '(Type|Effectiveness|Damage|Battle).*\.class$' diagnostics/class-list.txt | head -n 160 > diagnostics/type-candidates.txt || true
-          while IFS= read -r CLASS_PATH; do
-            CLASS="${CLASS_PATH%.class}"
-            CLASS="${CLASS//\//.}"
-            {
-              echo
-              echo "===== $CLASS signatures ====="
-              javap -classpath "$JAR" -p -s "$CLASS" || true
-            } >> diagnostics/type-api-signatures.txt 2>&1
-          done < diagnostics/type-candidates.txt
+            done < diagnostics/targeted-class-list.txt
+          } > diagnostics/targeted-signatures.txt 2>&1
           {
-            while IFS= read -r CLASS_PATH; do
-              CLASS="${CLASS_PATH%.class}"
-              CLASS="${CLASS//\//.}"
+            for CLASS in \
+              com.cobblemon.mod.common.pokemon.Pokemon \
+              com.cobblemon.mod.common.pokemon.FormData; do
               echo
               echo "===== $CLASS bytecode ====="
               javap -classpath "$JAR" -p -c "$CLASS" || true
-            done < diagnostics/type-candidates.txt
-          } > diagnostics/type-api-bytecode.txt 2>&1
-
+            done
+          } > diagnostics/targeted-bytecode.txt 2>&1
+          echo "Targeted API inspection complete."
+          
       - name: Upload Cobblemon diagnostics
         uses: actions/upload-artifact@v4
         with:
