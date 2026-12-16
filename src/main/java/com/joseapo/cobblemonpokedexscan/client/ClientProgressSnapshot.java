@@ -1,26 +1,23 @@
 package com.joseapo.cobblemonpokedexscan.client;
 
-import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
 import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
+import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
 
 import java.util.ArrayList;
-import java.util.List;
-
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Immutable client-side mirror of only the local player's server-authoritative progress. */
 public final class ClientProgressSnapshot {
     private static volatile ClientProgressSnapshot current = empty();
 
-    private final Set<PokemonResearchKey> scanned;
-    private final Set<PokemonResearchKey> caught;
+    private final ClientProgressState state;
 
-    private ClientProgressSnapshot(Set<PokemonResearchKey> scanned, Set<PokemonResearchKey> caught) {
-        this.scanned = Set.copyOf(scanned);
-        this.caught = Set.copyOf(caught);
+    private ClientProgressSnapshot(ClientProgressState state) {
+        this.state = state;
     }
 
     public static ClientProgressSnapshot current() {
@@ -28,9 +25,8 @@ public final class ClientProgressSnapshot {
     }
 
     public static void replace(ProgressSyncPayload payload) {
-        Set<PokemonResearchKey> scanned = toKeys(payload.scanned());
-        Set<PokemonResearchKey> caught = toKeys(payload.caught());
-        current = new ClientProgressSnapshot(scanned, caught);
+        current = new ClientProgressSnapshot(new ClientProgressState(
+                toKeys(payload.scanned()), toKeys(payload.caught())));
     }
 
     public static void clear() {
@@ -38,39 +34,30 @@ public final class ClientProgressSnapshot {
     }
 
     public boolean isScanned(PokemonResearchKey key) {
-        return scanned.contains(key);
+        return state.isScanned(key);
     }
 
     public boolean isCaught(PokemonResearchKey key) {
-        return caught.contains(key);
+        return state.isCaught(key);
     }
 
     public boolean canReveal(PokemonResearchKey key) {
-        return isScanned(key) || isCaught(key);
+        return state.canReveal(key);
     }
 
     public boolean hasScannedSpecies(String speciesId) {
-        return scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId));
+        return state.hasScannedSpecies(speciesId);
     }
 
     public boolean hasScannedForm(String speciesId, java.util.Collection<String> unlockForms) {
-        return hasForm(scanned, speciesId, unlockForms);
+        return state.hasScannedForm(speciesId, unlockForms);
     }
 
     public boolean hasCaughtForm(String speciesId, java.util.Collection<String> unlockForms) {
-        return hasForm(caught, speciesId, unlockForms);
+        return state.hasCaughtForm(speciesId, unlockForms);
     }
 
-    private static boolean hasForm(Set<PokemonResearchKey> entries, String speciesId,
-                                   java.util.Collection<String> unlockForms) {
-        return entries.stream().anyMatch(key -> key.speciesId().equals(speciesId)
-                && unlockForms.stream().anyMatch(form -> key.formId().equalsIgnoreCase(form)));
-    }
-
-    /**
-     * Adds only forms independently scanned by this player to a temporary GUI view.
-     * The native manager and its records, counters and filters remain untouched.
-     */
+    /** Adds only forms independently scanned by this player to a temporary GUI view. */
     public static List<PokedexForm> includeScannedForms(PokedexEntry entry, List<PokedexForm> nativeForms) {
         List<PokedexForm> visible = new ArrayList<>(nativeForms);
         String speciesId = entry.getSpeciesId().toString();
@@ -85,11 +72,11 @@ public final class ClientProgressSnapshot {
     }
 
     public Set<PokemonResearchKey> scannedEntries() {
-        return scanned;
+        return state.scannedEntries();
     }
 
     public Set<PokemonResearchKey> caughtEntries() {
-        return caught;
+        return state.caughtEntries();
     }
 
     private static Set<PokemonResearchKey> toKeys(
@@ -102,6 +89,6 @@ public final class ClientProgressSnapshot {
     }
 
     private static ClientProgressSnapshot empty() {
-        return new ClientProgressSnapshot(Set.of(), Set.of());
+        return new ClientProgressSnapshot(new ClientProgressState(Set.of(), Set.of()));
     }
 }
