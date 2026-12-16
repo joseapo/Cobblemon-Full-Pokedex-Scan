@@ -59,12 +59,11 @@ public final class PokemonScanEventHandler {
             );
         } catch (IOException exception) {
             CobblemonFullPokedexScan.LOGGER.error(
-                    "Could not persist Pokédex scan {} / {} for player {}. The scan was not marked as saved.",
-                    key.speciesId(),
-                    key.formId(),
-                    event.getPlayer().getUuid(),
-                    exception
-            );
+                    "Could not persist Pokédex scan {} / {} for player {}. The scan remains pending for retry.",
+                    key.speciesId(), key.formId(), event.getPlayer().getUuid(), exception);
+        } finally {
+            // Send the in-memory server state to its owner even when durable save needs retry.
+            PlayerProgressService.syncPlayer(event.getPlayer().getServer(), event.getPlayer().getUuid());
         }
         return kotlin.Unit.INSTANCE;
     }
