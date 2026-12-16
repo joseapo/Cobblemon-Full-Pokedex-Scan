@@ -63,4 +63,18 @@ class ClientProgressSnapshotTest {
                 state.scannedEntries());
         assertTrue(state.caughtEntries().isEmpty());
     }
+
+    @Test
+    void groupedDisplayFormUnlockedByCaptureRemainsCaughtOnly() {
+        Set<String> groupedUnlockForms = Set.of("normal", "venom");
+        ClientProgressState state = new ClientProgressState(
+                Set.of(), Set.of(new PokemonResearchKey("cobblemon:arbok", "venom")));
+
+        assertTrue(state.hasCaughtForm("cobblemon:arbok", groupedUnlockForms));
+        assertFalse(state.hasCaughtForm("cobblemon:arbok", Set.of("normal")));
+        assertFalse(state.hasScannedForm("cobblemon:arbok", groupedUnlockForms));
+        assertEquals(Set.of(new PokemonResearchKey("cobblemon:arbok", "venom")),
+                state.caughtEntries());
+        assertTrue(state.scannedEntries().isEmpty());
+    }
 }
