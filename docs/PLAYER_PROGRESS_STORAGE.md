@@ -40,11 +40,11 @@ Automatic quarantine, backup recovery, and schema migrations are not implemented
 
 `PlayerProgressRepository` lazily loads one immutable progress object per UUID, tracks dirty UUIDs, and saves only changed players. A UUID is removed from the dirty set only after its write succeeds. Failed writes therefore remain pending for retry. `saveAll()` attempts every dirty player and reports combined failures.
 
-The repository is deliberately server-thread-confined at this stage. Server lifecycle registration, periodic retry/autosave, join/disconnect integration, and event-driven scan/catch updates are the next integration layer. Until that layer is connected, these classes are persistence infrastructure and do not yet make gameplay progress persist automatically.
+The repository is server-thread-confined. Each running `MinecraftServer` owns a repository rooted at that server's world save path, so separate world saves cannot share progress accidentally.
 
-## Server lifecycle integration
+## Server lifecycle and gameplay integration
 
-`PlayerProgressService` now creates one repository per running `MinecraftServer`, rooted at that world's save path. It registers Fabric callbacks to:
+`PlayerProgressService` registers Fabric callbacks to:
 
 - Create the repository when the server starts.
 - Load a player's UUID record when they join.
@@ -53,6 +53,19 @@ The repository is deliberately server-thread-confined at this stage. Server life
 - Attempt to save all dirty records during server shutdown.
 - Release the in-memory repository when the server has stopped.
 
-Load or save failures are logged. A malformed or unsupported player file is not replaced with empty progress. A failed save remains dirty in the repository so later autosave/shutdown attempts can retry it.
+The gameplay handlers record progress in the same repository:
 
-The service is server-thread-confined and world-specific. The scan event handler is not yet wired to mutate this repository, and native catch/player-trade event handlers are still pending. Therefore, lifecycle persistence is integrated, but gameplay discoveries are not yet being written into it.
+- Successful wild-Pokémon scans add the exact apparent species/form to that player's scanned history.
+- Successful captures add the actual species/form to caught history.
+- Completed native player-to-player trades add the received Pokémon to the recipient's caught history. The previous owner's historical caught record is retained, and scan history is not transferred.
+- Scanning an already-caught entry is a no-op; caught and scanned records remain separate.
+
+After scan, capture, or trade updates, the server attempts an immediate save and sends the player's own progress snapshot to that player only. A failed write leaves the record dirty for retry; the in-memory server state remains authoritative. Client snapshots are cleared on disconnect.
+
+Load or save failures are logged. A malformed or unsupported player file is not silently replaced with empty progress. A failed save remains dirty in the repository so later autosave/shutdown attempts can retry it.
+
+## Verification boundaries
+
+Automated tests cover the progress model, storage/repository behavior, world isolation for the same UUID, and the scan/caught state distinctions. GitHub Actions also compiles the common and client sources and runs the unit tests.
+
+These checks do not replace an in-game multiplayer test. Runtime verification is still needed for real Cobblemon scan/capture/trade event delivery, client synchronization timing, and GUI behavior with different species/forms.
