@@ -30,10 +30,10 @@
   "effectiveness.cobblemon_full_pokedex_scan.group.0_5x": "½× de daño",
   "effectiveness.cobblemon_full_pokedex_scan.group.0_25x": "¼× de daño",
   "effectiveness.cobblemon_full_pokedex_scan.group.0x": "Sin daño",
-  "effectiveness.cobblemon_full_pokedex_scan.description.4x": "Causa cuatro veces el daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.2x": "Causa el doble del daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.1x": "Causa la cantidad de daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "Causa la mitad del daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "Causa una cuarta parte del daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Este tipo no causa daño."
+  "effectiveness.cobblemon_full_pokedex_scan.description.4x": "El daño equivale a cuatro veces el daño habitual.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.2x": "El daño equivale al doble del daño habitual.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.1x": "El daño equivale al daño habitual.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "El daño equivale a la mitad del daño habitual.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "El daño equivale a una cuarta parte del daño habitual.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "El daño se reduce a cero."
 }
