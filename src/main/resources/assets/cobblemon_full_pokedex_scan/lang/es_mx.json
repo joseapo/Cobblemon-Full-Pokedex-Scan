@@ -35,5 +35,22 @@
   "effectiveness.cobblemon_full_pokedex_scan.description.1x": "El daño equivale al daño habitual.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "El daño equivale a la mitad del daño habitual.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "El daño equivale a una cuarta parte del daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "El daño se reduce a cero."
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "El daño se reduce a cero.",
+  "screen.cobblemon_full_pokedex_scan.types.title": "Efectividad de tipos",
+  "screen.cobblemon_full_pokedex_scan.types.damage_note": "Los multiplicadores indican daño causado, no probabilidad.",
+  "screen.cobblemon_full_pokedex_scan.types.damage_received": "Daño que recibe",
+  "screen.cobblemon_full_pokedex_scan.types.damage_dealt": "Daño que causa",
+  "screen.cobblemon_full_pokedex_scan.types.attacks_of_type": "Ataques de tipo",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.immune": "Inmune (no recibe daño)",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.quadruple": "Extremadamente débil",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.double": "Débil",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.normal": "Daño normal",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.half": "Resistente",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.quarter": "Muy resistente",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.immune": "No puede causar daño",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.quadruple": "Muy efectivo",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.double": "Efectivo",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.normal": "Daño normal",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.half": "Poco efectivo",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.quarter": "Muy poco efectivo"
 }
