@@ -35,5 +35,12 @@
   "effectiveness.cobblemon_full_pokedex_scan.description.1x": "El daño equivale al daño habitual.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "El daño equivale a la mitad del daño habitual.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "El daño equivale a una cuarta parte del daño habitual.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "El daño se reduce a cero."
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "El daño se reduce a cero.",
+  "screen.cobblemon_full_pokedex_scan.moves.level": "Nivel %s",
+  "screen.cobblemon_full_pokedex_scan.moves.type": "Tipo",
+  "screen.cobblemon_full_pokedex_scan.moves.category": "Categoría",
+  "screen.cobblemon_full_pokedex_scan.moves.power": "Potencia",
+  "screen.cobblemon_full_pokedex_scan.moves.accuracy": "Precisión",
+  "screen.cobblemon_full_pokedex_scan.moves.pp": "PP (base/máximo)",
+  "screen.cobblemon_full_pokedex_scan.moves.empty": "Este Pokémon no tiene movimientos de nivel registrados."
 }
