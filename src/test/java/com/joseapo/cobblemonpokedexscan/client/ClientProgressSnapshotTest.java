@@ -1,9 +1,6 @@
 package com.joseapo.cobblemonpokedexscan.client;
 
-import com.joseapo.cobblemonpokedexscan.data.PlayerPokedexProgress;
 import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
-import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -11,42 +8,40 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClientProgressSnapshotTest {
-    @AfterEach
-    void clearSnapshot() {
-        ClientProgressSnapshot.clear();
-    }
-
     @Test
     void scannedFormIsRecognizedWithoutMarkingItCaught() {
-        ClientProgressSnapshot.replace(ProgressSyncPayload.from(
-                new PlayerPokedexProgress(
-                        Set.of(new PokemonResearchKey("cobblemon:raichu", "alolan")),
-                        Set.of())));
+        ClientProgressState state = new ClientProgressState(
+                Set.of(new PokemonResearchKey("cobblemon:raichu", "alolan")), Set.of());
 
-        ClientProgressSnapshot snapshot = ClientProgressSnapshot.current();
-        assertTrue(snapshot.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
-        assertFalse(snapshot.hasScannedForm("cobblemon:raichu", Set.of("normal")));
-        assertFalse(snapshot.hasCaughtForm("cobblemon:raichu", Set.of("alolan")));
+        assertTrue(state.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
+        assertFalse(state.hasScannedForm("cobblemon:raichu", Set.of("normal")));
+        assertFalse(state.hasCaughtForm("cobblemon:raichu", Set.of("alolan")));
     }
 
     @Test
     void unknownFormIsNotRecognized() {
-        ClientProgressSnapshot.replace(ProgressSyncPayload.from(PlayerPokedexProgress.empty()));
+        ClientProgressState state = new ClientProgressState(Set.of(), Set.of());
 
-        ClientProgressSnapshot snapshot = ClientProgressSnapshot.current();
-        assertFalse(snapshot.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
-        assertFalse(snapshot.hasCaughtForm("cobblemon:raichu", Set.of("alolan")));
+        assertFalse(state.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
+        assertFalse(state.hasCaughtForm("cobblemon:raichu", Set.of("alolan")));
     }
 
     @Test
     void caughtFormIsRecognizedIndependentlyFromScannedForms() {
-        ClientProgressSnapshot.replace(ProgressSyncPayload.from(
-                new PlayerPokedexProgress(
-                        Set.of(),
-                        Set.of(new PokemonResearchKey("cobblemon:raichu", "normal")))));
+        ClientProgressState state = new ClientProgressState(
+                Set.of(), Set.of(new PokemonResearchKey("cobblemon:raichu", "normal")));
 
-        ClientProgressSnapshot snapshot = ClientProgressSnapshot.current();
-        assertTrue(snapshot.hasCaughtForm("cobblemon:raichu", Set.of("normal")));
-        assertFalse(snapshot.hasScannedForm("cobblemon:raichu", Set.of("normal")));
+        assertTrue(state.hasCaughtForm("cobblemon:raichu", Set.of("normal")));
+        assertFalse(state.hasScannedForm("cobblemon:raichu", Set.of("normal")));
+    }
+
+    @Test
+    void oneScannedFormDoesNotRevealAnotherForm() {
+        ClientProgressState state = new ClientProgressState(
+                Set.of(new PokemonResearchKey("cobblemon:raichu", "alolan")), Set.of());
+
+        assertTrue(state.hasScannedSpecies("cobblemon:raichu"));
+        assertTrue(state.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
+        assertFalse(state.hasScannedForm("cobblemon:raichu", Set.of("normal")));
     }
 }
