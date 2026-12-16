@@ -222,3 +222,18 @@ The offensive view-model contract has been tightened before connecting it to the
 This correction was necessary because the earlier draft accepted one or two attacking types plus one or two defending types, which only described matchups against a single target's typing. That was not enough to populate the Pokédex's offensive reference table across all target types.
 
 The GUI should display separate headings such as **Ataques de tipo Fuego** and **Ataques de tipo Volador**, with the multiplier groups beneath each heading. The defensive section remains a single combined calculation for the selected form's actual one or two types.
+
+## Pokédex panel data model prepared
+
+The implementation now includes a direct `PokemonTypeAdapter.getTypeIds(Iterable<ElementalType>)` overload. Static Pokédex form metadata can be adapted directly from `FormData.getTypes()`; the live `Pokemon` overload delegates to the same validation path and keeps its active-form semantics.
+
+`TypeEffectivenessPanelModel.fromTypeIds(...)` now builds the complete data contract required by the custom panel:
+
+- One defensive grouping combining the selected form's one or two types.
+- One independent offensive section per selected form type.
+- Every offensive section covers all supported target types exactly once.
+- Type IDs remain stable technical identifiers; rendering and localization stay outside this model.
+
+Automated tests cover dual-type separation, combined defensive weakness (including Rock's 4× multiplier for Fire/Flying), complete offensive target coverage, and invalid type collections.
+
+This is data preparation only. The native sixth button, panel widget, icon, arrow positioning, and in-game layout have not yet been implemented or runtime-tested.
