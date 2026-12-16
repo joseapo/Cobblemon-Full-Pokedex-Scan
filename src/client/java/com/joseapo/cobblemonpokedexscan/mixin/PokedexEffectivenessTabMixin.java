@@ -34,6 +34,7 @@ public abstract class PokedexEffectivenessTabMixin {
     @Shadow public abstract void displaytabInfoElement(int tabIndex, boolean update);
 
     @Unique private int cobblemonFullPokedexScan$effectivenessTabIndex = -1;
+    @Unique private EffectivenessWidget cobblemonFullPokedexScan$effectivenessWidget;
 
     @Inject(method = "setUpTabs", at = @At("TAIL"))
     private void cobblemonFullPokedexScan$addEffectivenessTab(CallbackInfo ci) {
@@ -67,10 +68,11 @@ public abstract class PokedexEffectivenessTabMixin {
     @Inject(method = "displaytabInfoElement", at = @At("HEAD"), cancellable = true)
     private void cobblemonFullPokedexScan$displayEffectivenessTab(
             int tabIndex, boolean update, CallbackInfo ci) {
+        cobblemonFullPokedexScan$removeEffectivenessWidget();
         if (tabIndex != cobblemonFullPokedexScan$effectivenessTabIndex
                 || cobblemonFullPokedexScan$effectivenessTabIndex < 0) return;
 
-        // Ask Cobblemon to clean up any native sub-buttons and its old panel.
+        // Let Cobblemon clean up its own active panel and any native sub-buttons.
         displaytabInfoElement(0, false);
         Screen screen = (Screen) (Object) this;
         for (Element child : List.copyOf(screen.children())) {
@@ -80,16 +82,39 @@ public abstract class PokedexEffectivenessTabMixin {
         }
 
         tabInfoIndex = cobblemonFullPokedexScan$effectivenessTabIndex;
-        EffectivenessWidget widget = new EffectivenessWidget(
-                (screen.width - 345) / 2 + 180,
-                (screen.height - 207) / 2 + 135,
-                cobblemonFullPokedexScan$getSelectedFormTypeIds()
-        );
-        ((ScreenWidgetAccessor) (Object) screen).cobblemonFullPokedexScan$addWidget(widget);
+        cobblemonFullPokedexScan$addEffectivenessWidget(screen);
         for (int i = 0; i < tabButtons.size(); i++) {
             tabButtons.get(i).setWidgetActive(i == cobblemonFullPokedexScan$effectivenessTabIndex);
         }
         ci.cancel();
+    }
+
+    @Inject(method = "updateTabInfoElement", at = @At("TAIL"))
+    private void cobblemonFullPokedexScan$refreshEffectivenessWidget(CallbackInfo ci) {
+        if (tabInfoIndex != cobblemonFullPokedexScan$effectivenessTabIndex
+                || cobblemonFullPokedexScan$effectivenessTabIndex < 0) return;
+        Screen screen = (Screen) (Object) this;
+        cobblemonFullPokedexScan$removeEffectivenessWidget();
+        cobblemonFullPokedexScan$addEffectivenessWidget(screen);
+    }
+
+    @Unique
+    private void cobblemonFullPokedexScan$addEffectivenessWidget(Screen screen) {
+        int x = (screen.width - 345) / 2 + 180;
+        int y = (screen.height - 207) / 2 + 135;
+        cobblemonFullPokedexScan$effectivenessWidget = new EffectivenessWidget(
+                x, y, cobblemonFullPokedexScan$getSelectedFormTypeIds()
+        );
+        ((ScreenWidgetAccessor) (Object) screen)
+                .cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$effectivenessWidget);
+    }
+
+    @Unique
+    private void cobblemonFullPokedexScan$removeEffectivenessWidget() {
+        if (cobblemonFullPokedexScan$effectivenessWidget == null) return;
+        ((ScreenWidgetAccessor) (Object) (Screen) (Object) this)
+                .cobblemonFullPokedexScan$removeWidget(cobblemonFullPokedexScan$effectivenessWidget);
+        cobblemonFullPokedexScan$effectivenessWidget = null;
     }
 
     @Unique
