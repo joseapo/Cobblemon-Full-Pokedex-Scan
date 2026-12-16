@@ -44,25 +44,26 @@ class TypeEffectivenessViewModelTest {
     }
 
     @Test
-    void offensiveGroupsKeepAttackingTypesIndependent() {
-        var groups = TypeEffectivenessViewModel.offensiveGroups(
-                List.of("fire", "flying"), List.of("grass", "steel"));
+    void offensiveGroupsShowEveryDefendingTypeForOneAttackingType() {
+        var groups = TypeEffectivenessViewModel.offensiveGroups("fire");
 
-        assertEquals(2, groups.size());
-        assertEquals(TypeEffectivenessCalculator.Multiplier.QUADRUPLE,
-                groups.get(0).multiplier());
-        assertEquals(List.of("fire"), groups.get(0).entries().stream()
-                .map(TypeEffectivenessViewModel.TypeEntry::typeId).toList());
-        assertEquals(TypeEffectivenessCalculator.Multiplier.NORMAL,
-                groups.get(1).multiplier());
-        assertEquals(List.of("flying"), groups.get(1).entries().stream()
-                .map(TypeEffectivenessViewModel.TypeEntry::typeId).toList());
-    }
+        assertEquals(
+                TypeEffectivenessCalculator.supportedTypeIds().size(),
+                groups.stream().mapToInt(group -> group.entries().size()).sum()
+        );
 
-    @Test
-    void emptyOffensiveTypeSetIsRejected() {
-        assertThrows(IllegalArgumentException.class,
-                () -> TypeEffectivenessViewModel.offensiveGroups(List.of(), List.of("grass")));
+        Map<TypeEffectivenessCalculator.Multiplier, List<String>> typesByMultiplier =
+                groups.stream().collect(Collectors.toMap(
+                        TypeEffectivenessViewModel.Group::multiplier,
+                        group -> group.entries().stream()
+                                .map(TypeEffectivenessViewModel.TypeEntry::typeId)
+                                .toList()
+                ));
+
+        assertTrue(typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.DOUBLE)
+                .containsAll(List.of("grass", "bug", "steel", "ice")));
+        assertTrue(typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.HALF)
+                .containsAll(List.of("fire", "water", "rock", "dragon")));
     }
 
     @Test
@@ -75,5 +76,23 @@ class TypeEffectivenessViewModelTest {
 
         assertEquals(TypeEffectivenessCalculator.supportedTypeIds().size(), displayedTypes.size());
         assertEquals(TypeEffectivenessCalculator.supportedTypeIds(), java.util.Set.copyOf(displayedTypes));
+    }
+
+    @Test
+    void offensiveGroupsContainEverySupportedTargetTypeExactlyOnce() {
+        var groups = TypeEffectivenessViewModel.offensiveGroups("flying");
+        List<String> displayedTypes = groups.stream()
+                .flatMap(group -> group.entries().stream())
+                .map(TypeEffectivenessViewModel.TypeEntry::typeId)
+                .toList();
+
+        assertEquals(TypeEffectivenessCalculator.supportedTypeIds().size(), displayedTypes.size());
+        assertEquals(TypeEffectivenessCalculator.supportedTypeIds(), java.util.Set.copyOf(displayedTypes));
+    }
+
+    @Test
+    void unknownOffensiveTypeIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> TypeEffectivenessViewModel.offensiveGroups("not-a-type"));
     }
 }
