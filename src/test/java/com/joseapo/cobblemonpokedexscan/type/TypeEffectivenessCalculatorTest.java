@@ -39,6 +39,14 @@ class TypeEffectivenessCalculatorTest {
     }
 
     @Test
+    void offensiveAndDefensiveDirectionsAreNotConfused() {
+        // Fire attacks Grass for double damage.
+        assertMultiplier("fire", List.of("grass"), TypeEffectivenessCalculator.Multiplier.DOUBLE);
+        // Grass attacks Fire for half damage.
+        assertMultiplier("grass", List.of("fire"), TypeEffectivenessCalculator.Multiplier.HALF);
+    }
+
+    @Test
     void immunityCannotBeCancelledByWeaknessOnSecondType() {
         var result = TypeEffectivenessCalculator.calculateDamageReceived(
                 "electric", List.of("ground", "flying"));
