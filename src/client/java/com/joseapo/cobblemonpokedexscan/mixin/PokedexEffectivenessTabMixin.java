@@ -52,23 +52,48 @@ public abstract class PokedexEffectivenessTabMixin {
         Screen screen = (Screen) (Object) this;
         float x = (screen.width - 345) / 2.0F;
         float y = (screen.height - 207) / 2.0F;
-        float step = nativeTabCount >= 6 ? 22.0F : 25.0F;
-        float start = nativeTabCount >= 6 ? x + 190.5F : x + 197.0F;
-        if (nativeTabCount >= 6) {
-            for (int i = 0; i < nativeTabCount; i++) {
-                ScaledButton nativeButton = tabButtons.get(i);
-                float buttonX = start + (i * step);
-                // ScaledButton draws/hit-tests with buttonX but Minecraft Button
-                // dispatches clicks using its inherited x field. Keep both aligned.
-                nativeButton.setButtonX(buttonX);
-                nativeButton.setX((int) buttonX);
-            }
+        // Keep the original tab callbacks and textures but enlarge their visual
+        // footprint from 8 to 10 GUI pixels. The last icon stays inside the
+        // cyan area instead of crossing the grey casing.
+        final float iconScale = 0.625F;
+        final float centerY = y + 185.5F;
+        final float firstCenter = x + (nativeTabCount >= 6 ? 194.5F : 201.0F);
+        final float lastCenter = x + 318.5F;
+        final float step = nativeTabCount >= 6
+                ? Math.min(22.0F, (lastCenter - firstCenter - 12.0F) / Math.max(1, nativeTabCount - 1))
+                : 25.0F;
+        ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) screen;
+        for (int i = 0; i < nativeTabCount; i++) {
+            ScaledButton nativeButton = tabButtons.get(i);
+            float nativeWidth = nativeButton.getButtonWidth().floatValue();
+            float nativeHeight = nativeButton.getButtonHeight().floatValue();
+            // Leave any unusually sized icon at its original aspect ratio.
+            float scale = Math.min(nativeButton.getScale() * 1.25F,
+                    10.0F / Math.max(nativeWidth, nativeHeight));
+            float buttonX = firstCenter + i * step - nativeWidth * scale / 2.0F;
+            float buttonY = centerY - nativeHeight * scale / 2.0F;
+            ScaledButton resized = new ScaledButton(
+                    buttonX, buttonY,
+                    nativeButton.getButtonWidth(), nativeButton.getButtonHeight(),
+                    nativeButton.getResource(), scale, nativeButton.getSilent(),
+                    nativeButton.getClickAction()
+            );
+            resized.active = nativeButton.active;
+            resized.visible = nativeButton.visible;
+            resized.setVisible(nativeButton.isVisible());
+            resized.setWidgetActive(nativeButton.isWidgetActive());
+            resized.setTooltip(nativeButton.getTooltip());
+            cobblemonFullPokedexScan$fitClickBounds(resized, nativeWidth * scale, nativeHeight * scale);
+
+            accessor.cobblemonFullPokedexScan$removeWidget(nativeButton);
+            tabButtons.set(i, resized);
+            accessor.cobblemonFullPokedexScan$addWidget(resized);
         }
 
         ScaledButton button = new ScaledButton(
-                start + (nativeTabCount * step) - 8.0F, y + 181.5F, 16, 16,
+                lastCenter - 5.0F, centerY - 5.0F, 16, 16,
                 Identifier.of("cobblemon_full_pokedex_scan", "textures/gui/pokedex/effectiveness_tab.png"),
-                0.5F, false,
+                iconScale, false,
                 pressed -> {
                     if (tabInfoIndex == cobblemonFullPokedexScan$effectivenessTabIndex) {
                         if (cobblemonFullPokedexScan$isDiscovered()) {
@@ -81,8 +106,21 @@ public abstract class PokedexEffectivenessTabMixin {
                 }
         );
         button.setTooltip(Tooltip.of(Text.translatable("screen.cobblemon_full_pokedex_scan.types.title")));
+        cobblemonFullPokedexScan$fitClickBounds(button, 10.0F, 10.0F);
         tabButtons.add(button);
-        ((ScreenWidgetAccessor) (Object) screen).cobblemonFullPokedexScan$addWidget(button);
+        accessor.cobblemonFullPokedexScan$addWidget(button);
+    }
+
+    @Unique
+    private void cobblemonFullPokedexScan$fitClickBounds(ScaledButton button, float visualWidth, float visualHeight) {
+        // The ScaledButton has its own precise hover test, but vanilla also
+        // dispatches clicks/tooltips against the inherited integer rectangle.
+        int left = (int) Math.floor(button.getButtonX());
+        int top = (int) Math.floor(button.getButtonY());
+        button.setX(left);
+        button.setY(top);
+        button.setWidth((int) Math.ceil(button.getButtonX() + visualWidth) - left);
+        button.setHeight((int) Math.ceil(button.getButtonY() + visualHeight) - top);
     }
 
     @Inject(method = "displaytabInfoElement", at = @At("HEAD"), cancellable = true)
