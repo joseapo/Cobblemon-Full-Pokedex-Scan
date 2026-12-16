@@ -10,16 +10,13 @@ import com.cobblemon.mod.common.pokemon.FormData;
 import com.cobblemon.mod.common.pokemon.Species;
 import com.joseapo.cobblemonpokedexscan.client.gui.EffectivenessWidget;
 import com.joseapo.cobblemonpokedexscan.type.PokemonTypeAdapter;
-import net.minecraft.client.gui.Drawable;
 import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Selectable;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -35,12 +32,6 @@ public abstract class PokedexEffectivenessTabMixin {
     @Shadow public int tabInfoIndex;
     @Shadow public abstract boolean canSelectTab(int tabIndex);
     @Shadow public abstract void displaytabInfoElement(int tabIndex, boolean update);
-
-    @Invoker("addDrawableChild")
-    protected abstract <T extends Element & Drawable & Selectable> T cobblemonFullPokedexScan$addWidget(T widget);
-
-    @Invoker("remove")
-    protected abstract void cobblemonFullPokedexScan$removeWidget(Element widget);
 
     @Unique private int cobblemonFullPokedexScan$effectivenessTabIndex = -1;
 
@@ -70,7 +61,7 @@ public abstract class PokedexEffectivenessTabMixin {
                 }
         );
         tabButtons.add(button);
-        cobblemonFullPokedexScan$addWidget(button);
+        ((ScreenWidgetAccessor) (Object) screen).cobblemonFullPokedexScan$addWidget(button);
     }
 
     @Inject(method = "displaytabInfoElement", at = @At("HEAD"), cancellable = true)
@@ -84,7 +75,7 @@ public abstract class PokedexEffectivenessTabMixin {
         Screen screen = (Screen) (Object) this;
         for (Element child : List.copyOf(screen.children())) {
             if (child instanceof DescriptionWidget) {
-                cobblemonFullPokedexScan$removeWidget(child);
+                ((ScreenWidgetAccessor) (Object) screen).cobblemonFullPokedexScan$removeWidget(child);
             }
         }
 
@@ -94,7 +85,7 @@ public abstract class PokedexEffectivenessTabMixin {
                 (screen.height - 207) / 2 + 135,
                 cobblemonFullPokedexScan$getSelectedFormTypeIds()
         );
-        cobblemonFullPokedexScan$addWidget(widget);
+        ((ScreenWidgetAccessor) (Object) screen).cobblemonFullPokedexScan$addWidget(widget);
         for (int i = 0; i < tabButtons.size(); i++) {
             tabButtons.get(i).setWidgetActive(i == cobblemonFullPokedexScan$effectivenessTabIndex);
         }
