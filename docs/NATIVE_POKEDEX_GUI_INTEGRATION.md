@@ -7,11 +7,11 @@ The inspected Cobblemon source is the 1.7.3 source mirror at
 `MayIHaveK/cobblemon-1.7.3`, under
 `common/src/main/kotlin/com/cobblemon/mod/common/client/gui/pokedex/`.
 The relevant classes are `PokedexGUI`, `PokedexGUIConstants`,
-`widgets/PokemonInfoWidget`, and `widgets/StatsWidget`.
+`widgets/PokemonInfoWidget`, and the five information widgets.
 
 This is source inspection, not an in-game integration test. Any Mixin target,
 descriptor, injection point, and widget lifecycle must still be checked against
-the exact remapped 1.7.3 runtime jar before implementation.
+the exact remapped 1.7.3 runtime jar before release.
 
 ## Verified native layout
 
@@ -26,6 +26,18 @@ the exact remapped 1.7.3 runtime jar before implementation.
   not itself prove that a sixth tab fits every supported screen scale.
 - `displaytabInfoElement()` creates the widget for the selected tab and
   `updateTabInfoElement()` fills it from the selected species form.
+- The five tab datasets are read from the selected Cobblemon `FormData`, not
+  from the player's native caught-history record:
+  - Description: `form.pokedex`.
+  - Abilities: `form.abilities` and each ability template.
+  - Size: `form.height`, `form.weight`, and `form.baseScale`.
+  - Stats: `form.baseStats` and `form.riding`.
+  - Drops: `form.drops`.
+- This is important: the native caught-form lookup is a visibility gate. Once
+  the gate permits display, the actual information comes from species/form
+  metadata. Therefore a temporary GUI-only extension of the visible-form
+  results can reveal the existing five tabs without inventing or copying
+  Pokédex content into the player's native caught record.
 - `PokemonInfoWidget.updateType()` reads `FormData.primaryType` and
   `FormData.secondaryType`; the portrait already displays form-specific type
   icons. This is a useful reference for the new type view, but is not enough
@@ -43,58 +55,64 @@ The native GUI uses two separate native checks:
 2. Native detail population: selected form must be in
    `clientPokedexData.getCaughtForms(entry)`.
 
-If the project must reveal full details after its own scan without catching,
-changing only the tab navigation check is insufficient: the native detail
-population still requires caught status. The project must not fake or mutate
-Cobblemon's native caught records to bypass this condition.
+Changing only tab navigation is insufficient: native detail population still
+requires caught status. The project must not fake or mutate Cobblemon's native
+caught records to bypass this condition.
 
-The custom scan record is server-authoritative and player-specific. A safe
-integration must consult the custom synchronized scan state for the exact
-species + form and permit detail rendering when either:
-- Cobblemon's native caught-form check is true, or
-- this mod's own scanned-form check is true.
+The custom scan/caught record is server-authoritative and player-specific. The
+client integration now builds a temporary view of forms that are either
+scanned or caught in this mod, and supplies that view only while the native
+Pokédex screen is active. This lets the five existing tabs pass their native
+visibility gate without changing native progress, counters, filters, or
+caught indicators.
 
-Unknown forms must continue to show placeholders. A scan must never change
-native caught counts, native caught filters, or native caught icons.
+Unknown forms remain hidden. Exact species + form identity is used to decide
+which native form entries become visible.
 
-## Recommended integration seam
+## Current first-pass implementation
 
-Prefer a narrow client-side compatibility layer around the native
-`PokedexGUI` rather than replacing the whole screen:
+- `AbstractPokedexManagerMixin` augments the results of
+  `getEncounteredForms` and `getCaughtForms` only while the current screen is
+  `PokedexGUI`.
+- The temporary list includes forms researched by this mod through either
+  scanning or catching. It reuses the original `PokedexForm` objects and does
+  not mutate Cobblemon's underlying manager or records.
+- `PokemonInfoWidgetMixin` reveals the species portrait/name when this mod
+  has scanned a form, while preserving native caught status for the native
+  caught icon. The type display is separately allowed for a form researched
+  by this mod.
+- CI for the first-pass implementation commit
+  `fd702d1ce41f9b3020d54812ef6e672860ea60f1` completed successfully:
+  https://github.com/joseapo/Cobblemon-Full-Pokedex-Scan/actions/runs/49710623775
+- CI success confirms the code compiles and automated tests pass; it does not
+  prove the mixins work correctly in a live Cobblemon client.
 
-- Read the currently selected native entry and form.
-- Resolve the same stable species/form identity used by the server progress
-  model; do not use translated display names.
-- Read only the local player's synchronized scan/caught progress.
-- Allow the existing information widgets to display form metadata when the
-  exact form is scanned or caught, while preserving the native caught state
-  and counters.
+## Recommended next integration steps
+
+- Confirm the exact 1.7.3 runtime class names, method descriptors, and access
+  modifiers for every Mixin target against the runtime jar.
+- Verify custom progress sync is available on the client before the Pokédex
+  can render researched details.
+- Verify changing selected form refreshes the lookup and never reuses the
+  previous form's visibility.
+- Verify unknown, scanned-only, and caught states render independently.
+- Verify native caught totals, filters, and caught indicators remain unchanged.
 - Add a dedicated effectiveness view only after the existing layout and tab
   bounds are verified. Do not reuse the stats tab in a way that hides or
   replaces base stats.
 - Keep offensive and defensive effectiveness clearly separate. Use the
-  selected form's types for the Pokédex view; use the live Pokémon's
-  `Pokemon.types` for battle-time calculations.
+  selected form's types for the Pokédex view; use live `Pokemon.types` for
+  battle-time calculations.
 - Do not assume Mega Showdown's active battle transformation is represented
   identically in the Pokédex form selector. Mega runtime behavior remains a
   separate compatibility test.
 
-## Tests still required
+## In-game verification still required
 
-### Automated/source-level
-- Verify the exact 1.7.3 runtime class names, method descriptors, and access
-  modifiers for every Mixin target.
-- Verify that the custom progress sync is available on the client before
-  the Pokédex can render scanned details.
-- Verify that changing selected form refreshes the custom scan lookup and
-  never reuses the previous form's visibility.
-- Verify that unknown, scanned-only, and caught states render independently.
-- Verify that native caught totals and filters remain unchanged.
-
-### In-game
 - Open the native Pokédex with an unknown species/form: details remain hidden.
-- Scan a wild form without catching it: details become visible, but caught
-  indicators and native caught totals remain unchanged.
+- Scan a wild form without catching it: description, abilities, size, stats,
+  drops, and types become visible, but caught indicators and native caught
+  totals remain unchanged.
 - Catch the form: native caught display remains correct.
 - Switch between regional and cosmetic forms: visibility follows the exact
   form's own progress.
@@ -105,11 +123,13 @@ Prefer a narrow client-side compatibility layer around the native
 ## Source references inspected
 
 - `PokedexGUI.kt`: native screen lifecycle, tab creation, tab selection,
-  knowledge gating, and selected-form updates.
+  knowledge gating, selected-form updates, and all five data assignments.
 - `PokedexGUIConstants.kt`: current five tab indices and screen dimensions.
 - `widgets/PokemonInfoWidget.kt`: selected form, displayed type icons, and
   form-specific type selection.
-- `widgets/StatsWidget.kt`: existing stats panel and its navigation controls.
+- `DescriptionWidget.kt`, `AbilitiesWidget.kt`, `SizeWidget.kt`,
+  `StatsWidget.kt`, and `DropsScrollingWidget.kt`: native information
+  presentation widgets.
 
 The source mirror is useful for understanding the 1.7.3 implementation. Before
 shipping, cross-check every runtime integration detail against the exact
