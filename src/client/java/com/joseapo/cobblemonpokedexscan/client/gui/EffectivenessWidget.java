@@ -11,21 +11,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/** Scrollable, plainly labeled defensive and offensive type matchups. */
+/** Scrollable view for one direction of type effectiveness at a time. */
 public final class EffectivenessWidget extends InfoTextScrollWidget {
+    public enum View {
+        DAMAGE_RECEIVED,
+        DAMAGE_DEALT
+    }
+
     private static final String ROOT = "screen.cobblemon_full_pokedex_scan.types.";
     private static final String GROUP_ROOT = "effectiveness.cobblemon_full_pokedex_scan.";
     private static final String TYPE_ROOT = "type.cobblemon_full_pokedex_scan.";
 
-    public EffectivenessWidget(int x, int y, Collection<String> typeIds) {
+    public EffectivenessWidget(int x, int y, Collection<String> typeIds, View view) {
         super(x, y);
-        setText(buildLines(typeIds));
+        setText(buildLines(typeIds, view));
     }
 
-    static List<String> buildLines(Collection<String> typeIds) {
+    static List<String> buildLines(Collection<String> typeIds, View view) {
         Objects.requireNonNull(typeIds, "typeIds");
+        Objects.requireNonNull(view, "view");
         List<String> lines = new ArrayList<>();
-        lines.add(translated(ROOT + "title"));
         lines.add(translated(ROOT + "damage_note"));
 
         if (typeIds.isEmpty()) {
@@ -35,19 +40,19 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         }
 
         TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
-
-        lines.add("");
-        lines.add(translated(ROOT + "damage_received"));
-        appendGroups(lines, model.defensiveGroups(), false);
-
-        lines.add("");
-        lines.add(translated(ROOT + "damage_dealt"));
-        for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
-            lines.add(translated(ROOT + "attacks_of_type") + ": "
-                    + translated(TYPE_ROOT + section.attackingTypeId()));
-            appendGroups(lines, section.groups(), true);
+        if (view == View.DAMAGE_RECEIVED) {
+            lines.add("");
+            lines.add(translated(ROOT + "damage_received"));
+            appendGroups(lines, model.defensiveGroups(), false);
+        } else {
+            lines.add("");
+            lines.add(translated(ROOT + "damage_dealt"));
+            for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
+                lines.add(translated(ROOT + "attacks_of_type") + ": "
+                        + translated(TYPE_ROOT + section.attackingTypeId()));
+                appendGroups(lines, section.groups(), true);
+            }
         }
-
         return List.copyOf(lines);
     }
 
