@@ -10,7 +10,9 @@ import net.minecraft.util.WorldSavePath;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -24,6 +26,7 @@ public final class PlayerProgressService {
 
     private static final Map<MinecraftServer, PlayerProgressRepository> REPOSITORIES = new HashMap<>();
     private static final Map<MinecraftServer, Integer> TICKS_UNTIL_AUTOSAVE = new HashMap<>();
+    private static final Map<MinecraftServer, Set<UUID>> PENDING_JOIN_SYNC = new HashMap<>();
 
     private PlayerProgressService() {
     }
@@ -34,12 +37,19 @@ public final class PlayerProgressService {
         ServerLifecycleEvents.SERVER_STOPPED.register(PlayerProgressService::onServerStopped);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             UUID playerId = handler.getPlayer().getUuid();
-            if (loadPlayer(server, playerId)) {
-                syncPlayer(server, playerId);
+            if (loadPlayer(server, playerId) && !syncPlayer(server, playerId)) {
+                // The connection may not have completed custom-payload negotiation yet.
+                // Keep retrying on server ticks instead of losing the initial snapshot.
+                PENDING_JOIN_SYNC.computeIfAbsent(server, ignored -> new HashSet<>()).add(playerId);
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                unloadPlayer(server, handler.getPlayer().getUuid()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Set<UUID> pending = PENDING_JOIN_SYNC.get(server);
+            if (pending != null) {
+                pending.remove(handler.getPlayer().getUuid());
+            }
+            unloadPlayer(server, handler.getPlayer().getUuid());
+        });
         ServerTickEvents.END_SERVER_TICK.register(PlayerProgressService::onEndServerTick);
     }
 
@@ -75,12 +85,13 @@ public final class PlayerProgressService {
     }
 
     /** Sends the latest server-authoritative snapshot to this UUID's connected player only. */
-    public static void syncPlayer(MinecraftServer server, UUID playerId) {
+    public static boolean syncPlayer(MinecraftServer server, UUID playerId) {
         try {
-            ProgressSyncNetworking.syncIfOnline(server, playerId, repository(server).get(playerId));
+            return ProgressSyncNetworking.syncIfOnline(server, playerId, repository(server).get(playerId));
         } catch (IOException exception) {
             CobblemonFullPokedexScan.LOGGER.error(
                     "Could not prepare Pokédex progress sync for player {}.", playerId, exception);
+            return false;
         }
     }
 
@@ -97,6 +108,7 @@ public final class PlayerProgressService {
     }
 
     private static void onEndServerTick(MinecraftServer server) {
+        retryPendingJoinSync(server);
         int remaining = TICKS_UNTIL_AUTOSAVE.getOrDefault(server, AUTOSAVE_INTERVAL_TICKS) - 1;
         if (remaining > 0) {
             TICKS_UNTIL_AUTOSAVE.put(server, remaining);
@@ -114,6 +126,23 @@ public final class PlayerProgressService {
         }
     }
 
+    private static void retryPendingJoinSync(MinecraftServer server) {
+        Set<UUID> pending = PENDING_JOIN_SYNC.get(server);
+        if (pending == null || pending.isEmpty()) {
+            return;
+        }
+
+        for (UUID playerId : Set.copyOf(pending)) {
+            if (server.getPlayerManager().getPlayer(playerId) == null) {
+                pending.remove(playerId);
+            } else if (syncPlayer(server, playerId)) {
+                pending.remove(playerId);
+                CobblemonFullPokedexScan.LOGGER.debug(
+                        "Completed initial Pokédex progress sync for player {}", playerId);
+            }
+        }
+    }
+
     private static void onServerStopping(MinecraftServer server) {
         try {
             repository(server).saveAll();
@@ -128,5 +157,6 @@ public final class PlayerProgressService {
     private static void onServerStopped(MinecraftServer server) {
         REPOSITORIES.remove(server);
         TICKS_UNTIL_AUTOSAVE.remove(server);
+        PENDING_JOIN_SYNC.remove(server);
     }
 }
