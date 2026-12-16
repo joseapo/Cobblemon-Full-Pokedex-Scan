@@ -1,0 +1,67 @@
+package com.joseapo.cobblemonpokedexscan.client;
+
+import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
+import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Immutable client-side mirror of only the local player's server-authoritative progress. */
+public final class ClientProgressSnapshot {
+    private static volatile ClientProgressSnapshot current = empty();
+
+    private final Set<PokemonResearchKey> scanned;
+    private final Set<PokemonResearchKey> caught;
+
+    private ClientProgressSnapshot(Set<PokemonResearchKey> scanned, Set<PokemonResearchKey> caught) {
+        this.scanned = Set.copyOf(scanned);
+        this.caught = Set.copyOf(caught);
+    }
+
+    public static ClientProgressSnapshot current() {
+        return current;
+    }
+
+    public static void replace(ProgressSyncPayload payload) {
+        Set<PokemonResearchKey> scanned = toKeys(payload.scanned());
+        Set<PokemonResearchKey> caught = toKeys(payload.caught());
+        current = new ClientProgressSnapshot(scanned, caught);
+    }
+
+    public static void clear() {
+        current = empty();
+    }
+
+    public boolean isScanned(PokemonResearchKey key) {
+        return scanned.contains(key);
+    }
+
+    public boolean isCaught(PokemonResearchKey key) {
+        return caught.contains(key);
+    }
+
+    public boolean canReveal(PokemonResearchKey key) {
+        return isScanned(key) || isCaught(key);
+    }
+
+    public Set<PokemonResearchKey> scannedEntries() {
+        return scanned;
+    }
+
+    public Set<PokemonResearchKey> caughtEntries() {
+        return caught;
+    }
+
+    private static Set<PokemonResearchKey> toKeys(
+            java.util.List<ProgressSyncPayload.ResearchEntry> entries) {
+        Set<PokemonResearchKey> keys = new HashSet<>();
+        for (ProgressSyncPayload.ResearchEntry entry : entries) {
+            keys.add(new PokemonResearchKey(entry.speciesId(), entry.formId()));
+        }
+        return keys;
+    }
+
+    private static ClientProgressSnapshot empty() {
+        return new ClientProgressSnapshot(Set.of(), Set.of());
+    }
+}
