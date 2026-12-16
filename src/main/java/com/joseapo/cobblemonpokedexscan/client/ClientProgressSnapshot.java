@@ -2,6 +2,11 @@ package com.joseapo.cobblemonpokedexscan.client;
 
 import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
 import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
+import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
+import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -42,6 +47,30 @@ public final class ClientProgressSnapshot {
 
     public boolean canReveal(PokemonResearchKey key) {
         return isScanned(key) || isCaught(key);
+    }
+
+    public boolean hasScannedSpecies(String speciesId) {
+        return scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId));
+    }
+
+    /**
+     * Adds only forms independently scanned by this player to a temporary GUI view.
+     * The native manager and its records, counters and filters remain untouched.
+     */
+    public static List<PokedexForm> includeScannedForms(PokedexEntry entry, List<PokedexForm> nativeForms) {
+        List<PokedexForm> visible = new ArrayList<>(nativeForms);
+        String speciesId = entry.getSpeciesId().toString();
+        for (PokedexForm form : entry.getForms()) {
+            boolean scannedForm = form.getUnlockForms().stream().anyMatch(formId ->
+                    current.isScanned(new PokemonResearchKey(speciesId, formId))
+                            || current.scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
+                            && key.formId().equalsIgnoreCase(formId)));
+            if (scannedForm && visible.stream().noneMatch(existing ->
+                    existing.getDisplayForm().equalsIgnoreCase(form.getDisplayForm()))) {
+                visible.add(form);
+            }
+        }
+        return List.copyOf(visible);
     }
 
     public Set<PokemonResearchKey> scannedEntries() {
