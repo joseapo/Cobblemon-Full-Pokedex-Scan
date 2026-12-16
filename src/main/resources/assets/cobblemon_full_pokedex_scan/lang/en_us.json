@@ -52,5 +52,7 @@
   "effectiveness.cobblemon_full_pokedex_scan.offensive.double": "Effective",
   "effectiveness.cobblemon_full_pokedex_scan.offensive.normal": "Normal damage",
   "effectiveness.cobblemon_full_pokedex_scan.offensive.half": "Not very effective",
-  "effectiveness.cobblemon_full_pokedex_scan.offensive.quarter": "Barely effective"
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.quarter": "Barely effective",
+  "screen.cobblemon_full_pokedex_scan.types.damage_received_tab": "Damage received",
+  "screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab": "Damage dealt"
 }
