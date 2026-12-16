@@ -13,6 +13,7 @@ import com.joseapo.cobblemonpokedexscan.client.gui.EffectivenessWidget;
 import com.joseapo.cobblemonpokedexscan.type.PokemonTypeAdapter;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +37,9 @@ public abstract class PokedexEffectivenessTabMixin {
 
     @Unique private int cobblemonFullPokedexScan$effectivenessTabIndex = -1;
     @Unique private EffectivenessWidget cobblemonFullPokedexScan$effectivenessWidget;
+    @Unique private ButtonWidget cobblemonFullPokedexScan$receivedButton;
+    @Unique private ButtonWidget cobblemonFullPokedexScan$dealtButton;
+    @Unique private EffectivenessWidget.View cobblemonFullPokedexScan$selectedView = EffectivenessWidget.View.DAMAGE_RECEIVED;
 
     @Inject(method = "setUpTabs", at = @At("TAIL"))
     private void cobblemonFullPokedexScan$addEffectivenessTab(CallbackInfo ci) {
@@ -138,19 +142,47 @@ public abstract class PokedexEffectivenessTabMixin {
     private void cobblemonFullPokedexScan$addEffectivenessWidget(Screen screen) {
         int x = (screen.width - 345) / 2 + 180;
         int y = (screen.height - 207) / 2 + 135;
+        cobblemonFullPokedexScan$receivedButton = ButtonWidget.builder(
+                net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_received_tab"),
+                button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_RECEIVED)
+        ).dimensions(x, y - 25, 92, 20).build();
+        cobblemonFullPokedexScan$dealtButton = ButtonWidget.builder(
+                net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab"),
+                button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_DEALT)
+        ).dimensions(x + 96, y - 25, 92, 20).build();
+
+        ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) screen;
+        accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$receivedButton);
+        accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$dealtButton);
         cobblemonFullPokedexScan$effectivenessWidget = new EffectivenessWidget(
-                x, y, cobblemonFullPokedexScan$getSelectedFormTypeIds()
+                x, y, cobblemonFullPokedexScan$getSelectedFormTypeIds(), cobblemonFullPokedexScan$selectedView
         );
-        ((ScreenWidgetAccessor) (Object) screen)
-                .cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$effectivenessWidget);
+        accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$effectivenessWidget);
+    }
+
+    @Unique
+    private void cobblemonFullPokedexScan$selectView(EffectivenessWidget.View view) {
+        cobblemonFullPokedexScan$selectedView = view;
+        Screen screen = (Screen) (Object) this;
+        cobblemonFullPokedexScan$removeEffectivenessWidget();
+        cobblemonFullPokedexScan$addEffectivenessWidget(screen);
     }
 
     @Unique
     private void cobblemonFullPokedexScan$removeEffectivenessWidget() {
-        if (cobblemonFullPokedexScan$effectivenessWidget == null) return;
-        ((ScreenWidgetAccessor) (Object) (Screen) (Object) this)
-                .cobblemonFullPokedexScan$removeWidget(cobblemonFullPokedexScan$effectivenessWidget);
-        cobblemonFullPokedexScan$effectivenessWidget = null;
+        ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) (Screen) (Object) this;
+        if (cobblemonFullPokedexScan$effectivenessWidget != null) {
+            accessor.cobblemonFullPokedexScan$removeWidget(cobblemonFullPokedexScan$effectivenessWidget);
+            cobblemonFullPokedexScan$effectivenessWidget = null;
+        }
+        if (cobblemonFullPokedexScan$receivedButton != null) {
+            accessor.cobblemonFullPokedexScan$removeWidget(cobblemonFullPokedexScan$receivedButton);
+            cobblemonFullPokedexScan$receivedButton = null;
+        }
+        if (cobblemonFullPokedexScan$dealtButton != null) {
+            accessor.cobblemonFullPokedexScan$removeWidget(cobblemonFullPokedexScan$dealtButton);
+            cobblemonFullPokedexScan$dealtButton = null;
+        }
     }
 
     @Unique
