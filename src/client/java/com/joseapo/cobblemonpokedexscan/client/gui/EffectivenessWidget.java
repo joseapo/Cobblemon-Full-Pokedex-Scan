@@ -1,6 +1,7 @@
 package com.joseapo.cobblemonpokedexscan.client.gui;
 
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.InfoTextScrollWidget;
+import com.cobblemon.mod.common.client.gui.pokedex.widgets.InfoTextScrollWidget;
 import com.joseapo.cobblemonpokedexscan.type.TypeEffectivenessPanelModel;
 import com.joseapo.cobblemonpokedexscan.type.TypeEffectivenessViewModel;
 import net.minecraft.text.Text;
@@ -11,10 +12,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/** Scrollable, localized defensive and offensive type matchup presentation. */
+/** Scrollable, plainly labeled defensive and offensive type matchups. */
 public final class EffectivenessWidget extends InfoTextScrollWidget {
     private static final String ROOT = "screen.cobblemon_full_pokedex_scan.types.";
-    private static final String GROUP_ROOT = "effectiveness.cobblemon_full_pokedex_scan.group.";
+    private static final String GROUP_ROOT = "effectiveness.cobblemon_full_pokedex_scan.";
     private static final String TYPE_ROOT = "type.cobblemon_full_pokedex_scan.";
 
     public EffectivenessWidget(int x, int y, Collection<String> typeIds) {
@@ -25,45 +26,61 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
     static List<String> buildLines(Collection<String> typeIds) {
         Objects.requireNonNull(typeIds, "typeIds");
         List<String> lines = new ArrayList<>();
+        lines.add(translated(ROOT + "title"));
+        lines.add(translated(ROOT + "damage_note"));
+
         if (typeIds.isEmpty()) {
+            lines.add("");
             lines.add(translated(ROOT + "unknown"));
             return List.copyOf(lines);
         }
 
         TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
-        lines.add(translated(ROOT + "defensive"));
-        appendGroups(lines, model.defensiveGroups());
 
         lines.add("");
-        lines.add(translated(ROOT + "offensive"));
+        lines.add(translated(ROOT + "damage_received"));
+        appendGroups(lines, model.defensiveGroups(), false);
+
+        lines.add("");
+        lines.add(translated(ROOT + "damage_dealt"));
         for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
-            lines.add(translated(TYPE_ROOT + section.attackingTypeId()));
-            appendGroups(lines, section.groups());
+            lines.add(translated(ROOT + "attacks_of_type") + ": "
+                    + translated(TYPE_ROOT + section.attackingTypeId()));
+            appendGroups(lines, section.groups(), true);
         }
 
-        lines.add("");
-        lines.add(translated(ROOT + "legend"));
         return List.copyOf(lines);
     }
 
     private static void appendGroups(
             List<String> lines,
-            List<TypeEffectivenessViewModel.Group> groups
+            List<TypeEffectivenessViewModel.Group> groups,
+            boolean offensive
     ) {
         for (TypeEffectivenessViewModel.Group group : groups) {
-            String multiplierKey = switch (group.multiplier()) {
-                case QUADRUPLE -> "4x";
-                case DOUBLE -> "2x";
-                case NORMAL -> "1x";
-                case HALF -> "0_5x";
-                case QUARTER -> "0_25x";
-                case IMMUNE -> "0x";
-            };
+            String category = multiplierCategory(group.multiplier(), offensive);
             String types = group.entries().stream()
                     .map(entry -> translated(TYPE_ROOT + entry.typeId()))
                     .collect(Collectors.joining(", "));
-            lines.add(translated(GROUP_ROOT + multiplierKey) + ": " + types);
+            lines.add(translated(GROUP_ROOT + category) + " ("
+                    + group.multiplier().label() + "): " + types);
         }
+    }
+
+    private static String multiplierCategory(
+            com.joseapo.cobblemonpokedexscan.type.TypeEffectivenessCalculator.Multiplier multiplier,
+            boolean offensive
+    ) {
+        String direction = offensive ? "offensive." : "defensive.";
+        String category = switch (multiplier) {
+            case IMMUNE -> "immune";
+            case QUARTER -> "quarter";
+            case HALF -> "half";
+            case NORMAL -> "normal";
+            case DOUBLE -> "double";
+            case QUADRUPLE -> "quadruple";
+        };
+        return direction + category;
     }
 
     private static String translated(String key) {
