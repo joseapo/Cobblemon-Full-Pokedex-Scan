@@ -172,3 +172,28 @@ only returning native `PokedexForm` display entries.
 The source mirror is useful for understanding the 1.7.3 implementation. Before
 shipping, cross-check every runtime integration detail against the exact
 Cobblemon 1.7.3 artifact used by the mod build.
+
+## Sixth-tab feasibility review (source-level, Cobblemon 1.7.3)
+
+The exact 1.7.3 `PokedexGUI.kt` source confirms that a sixth tab is a realistic option and does not require replacing a native tab:
+
+- `tabButtons` is a mutable list owned by the screen; `setUpTabs()` creates the five native `ScaledButton` instances and adds them as renderable widgets.
+- The source already contains a commented six-tab layout for both the tab buttons and the selected-tab arrow:
+  - buttons: `x + 190.5F + (i * 22F)`
+  - selected arrow: `(x + 191.5 + (22 * tabInfoIndex)) / SCALE`
+- The current five-tab positions use a 25-pixel step. The six-tab layout compresses the row to a 22-pixel step and reserves a sixth slot. This is direct evidence that the Cobblemon UI author considered a six-tab arrangement, though supported GUI scales/resolutions still need runtime testing.
+- `tabInfoIndex` and `tabInfoElement` are exposed on the Kotlin screen class, and `displaytabInfoElement(index)` / `updateTabInfoElement()` provide the existing lifecycle for swapping and refreshing a panel.
+- The native data switch currently handles indices 0–4. A custom index 5 therefore needs its own widget creation and update path; it must not map to or overwrite `TAB_STATS`.
+- The selected-tab arrow and active-state logic both depend on `tabInfoIndex` and the button list. A robust integration must keep those in sync and must guard the custom panel against the native five-case casts in `updateTabInfoElement()`.
+- The native tab button list is private, but the screen exposes normal widget registration. A small mixin can add a sixth `ScaledButton` after native `setUpTabs()`; the click handler can select index 5 and open the custom panel. To obtain the intended spacing, the five existing buttons must also be repositioned to the documented six-tab coordinates, or the sixth tab should be placed in a separate compact subtab area instead.
+
+### Recommended low-complexity implementation path
+
+1. Keep all five native tabs and their widgets untouched.
+2. Add one custom `Efectividad` button using the already documented six-tab spacing, with a small icon owned by this mod.
+3. Add a dedicated custom effectiveness widget in the same lower information area. It reads the selected form's `FormData.primaryType` and `secondaryType`, then uses the already tested `TypeEffectivenessViewModel` to render separate defensive and offensive groups.
+4. Handle index 5 entirely in the custom mixin/widget path. Do not pass index 5 through the native five-way `updateTabInfoElement()` casts.
+5. Preserve the native knowledge gate: the panel is available only for scanned/caught forms already made visible by this mod's temporary GUI view.
+6. Verify screen sizes and GUI scales in-game before calling the layout complete.
+
+This is a source-level feasibility conclusion only. The sixth tab has **not** yet been implemented or runtime-tested. If the custom sixth panel requires invasive changes to native widget lifecycle or causes layout problems, use a small secondary tab inside the details panel rather than changing the five native tabs.
