@@ -199,15 +199,16 @@ public abstract class PokedexEffectivenessTabMixin {
     private void cobblemonFullPokedexScan$addEffectivenessWidget(Screen screen) {
         int x = (screen.width - 345) / 2 + 180;
         int y = (screen.height - 207) / 2 + 135;
-        // The native text box is 138 GUI pixels wide. Keep both controls inside it,
-        // in the gap immediately above the description, at every screen scale.
+        // Native animation and cry controls end at about baseY + 119.
+        // The description begins at baseY + 135. Use only the free strip
+        // between them, with a small gap above and below the buttons.
         cobblemonFullPokedexScan$receivedButton = new CompactEffectivenessButton(
-                x + 1, y - 19, 67, 18,
+                x + 1, y - 14, 67, 12,
                 Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_received_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_RECEIVED)
         );
         cobblemonFullPokedexScan$dealtButton = new CompactEffectivenessButton(
-                x + 70, y - 19, 67, 18,
+                x + 70, y - 14, 67, 12,
                 Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_DEALT)
         );
