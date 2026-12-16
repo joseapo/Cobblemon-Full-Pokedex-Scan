@@ -4,10 +4,12 @@ import com.cobblemon.mod.common.api.pokedex.AbstractPokedexManager;
 import com.cobblemon.mod.common.api.pokedex.PokedexEntryProgress;
 import com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI;
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.PokemonInfoWidget;
+import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
 import com.joseapo.cobblemonpokedexscan.client.ClientProgressSnapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -17,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(PokemonInfoWidget.class)
 public abstract class PokemonInfoWidgetMixin {
+    @Shadow private PokedexEntry currentEntry;
+    @Shadow private abstract boolean isSelectedPokemonOwned();
     @Redirect(
             method = "renderWidget",
             at = @At(
@@ -35,5 +39,21 @@ public abstract class PokemonInfoWidgetMixin {
             return PokedexEntryProgress.ENCOUNTERED;
         }
         return nativeKnowledge;
+    }
+    @Redirect(
+            method = "renderWidget",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/cobblemon/mod/common/client/gui/pokedex/widgets/PokemonInfoWidget;isSelectedPokemonOwned()Z",
+                    ordinal = 2
+            )
+    )
+    private boolean cobblemonFullPokedexScan$showTypesForScannedSpecies(PokemonInfoWidget widget) {
+        if (isSelectedPokemonOwned()) {
+            return true;
+        }
+        return Minecraft.getInstance().screen instanceof PokedexGUI
+                && currentEntry != null
+                && ClientProgressSnapshot.current().hasScannedSpecies(currentEntry.getSpeciesId().toString());
     }
 }
