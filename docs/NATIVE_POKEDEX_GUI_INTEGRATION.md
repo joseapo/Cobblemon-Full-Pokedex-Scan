@@ -237,3 +237,26 @@ The implementation now includes a direct `PokemonTypeAdapter.getTypeIds(Iterable
 Automated tests cover dual-type separation, combined defensive weakness (including Rock's 4× multiplier for Fire/Flying), complete offensive target coverage, and invalid type collections.
 
 This is data preparation only. The native sixth button, panel widget, icon, arrow positioning, and in-game layout have not yet been implemented or runtime-tested.
+
+## Native moves tab discrepancy confirmed (Cobblemon 1.7.3 source)
+
+A second focused source inspection clarified the tab count and the apparent sixth native section:
+
+- The shipped `PokedexGUI` tab icon array currently registers five tabs: Description, Abilities, Size, Stats, and Drops.
+- `PokedexGUIConstants` defines only indices 0 through 4.
+- The source contains a commented-out `TAB_MOVES` branch in `updateTabInfoElement()`; it is not an active sixth Pokédex tab in this source version.
+- The commented branch calls `form.moves.getLevelUpMovesUpTo(100)`, confirming the intended data source for a level-up moves reference.
+- `FormData.moves` exposes the form's `Learnset`, falling back to the species learnset when the form does not override it.
+- Each `MoveTemplate` provides the move display name, type, category, power, accuracy, base PP, maximum PP, and description. The learnset also preserves the level at which each level-up move is learned.
+
+Implementation decision:
+1. Preserve the five active Cobblemon tabs exactly as they are.
+2. Restore/add the intended Moves reference as the sixth tab, using the selected form's level-up learnset through level 100. Display move name, type/category, power, accuracy, base PP and maximum PP; retain the level learned where it is available.
+3. Add Efectividad as the seventh tab.
+4. Keep both additions within the native Pokédex detail area and preserve the original caught/scan knowledge gate.
+
+This avoids silently dropping the Moves section the player expects. It is a small native UI extension, not evidence that Cobblemon 1.7.3 currently ships six active Pokédex tabs.
+
+## Scrollable effectiveness widget source-set correction
+
+The first CI build of the new scrollable effectiveness widget failed because the widget extends Cobblemon's client-only `InfoTextScrollWidget`, but the file was initially placed under `src/main/java`. The project uses split Fabric source sets. The widget has therefore been moved to `src/client/java`, and its translation lookup uses Yarn's client-side `net.minecraft.text.Text` mapping. The corrected placement is awaiting CI verification.
