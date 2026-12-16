@@ -208,3 +208,17 @@ This means the Pokédex effectiveness panel can calculate from the selected `For
 The existing `PokemonTypeAdapter.getTypeIds(Pokemon)` remains appropriate for live Pokémon/battle checks, because it reads the active runtime form. The UI integration should add a small adapter overload for `Iterable<ElementalType>` (or adapt the form's type IDs at the widget boundary) rather than changing the live-Pokémon method's semantics.
 
 Important boundary: a Pokédex form entry represents form metadata, not necessarily an active battle transformation supplied by another mod. Mega Showdown's live battle type override must continue to be checked separately in battle/runtime compatibility tests.
+
+## Effectiveness view-model contract correction
+
+The offensive view-model contract has been tightened before connecting it to the GUI:
+
+- Defensive grouping takes the selected Pokémon's one or two defending types and groups all supported attacking types by damage received.
+- Offensive grouping now takes exactly one of the selected Pokémon's attacking types and groups all supported target types by damage dealt.
+- For a dual-type Pokémon, the panel must call offensive grouping once for each of its types and label those two result sets separately. It must not combine the Pokémon's two attacking types into one multiplier, because the player chooses a move type rather than attacking with both types at once.
+- Each offensive result now contains the target type as its typeId; the attack type is the section heading. This makes the UI's meaning unambiguous.
+- Tests verify complete coverage of the supported target types, no duplicates, and representative Fire matchups.
+
+This correction was necessary because the earlier draft accepted one or two attacking types plus one or two defending types, which only described matchups against a single target's typing. That was not enough to populate the Pokédex's offensive reference table across all target types.
+
+The GUI should display separate headings such as **Ataques de tipo Fuego** and **Ataques de tipo Volador**, with the multiplier groups beneath each heading. The defensive section remains a single combined calculation for the selected form's actual one or two types.
