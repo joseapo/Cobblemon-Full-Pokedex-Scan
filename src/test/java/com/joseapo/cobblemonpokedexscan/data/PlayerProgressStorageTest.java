@@ -55,6 +55,25 @@ class PlayerProgressStorageTest {
     }
 
     @Test
+    void samePlayerStartsWithIndependentProgressInEachWorld() throws IOException {
+        UUID playerId = UUID.randomUUID();
+        Path firstWorldRoot = temporaryDirectory.resolve("world-a");
+        Path secondWorldRoot = temporaryDirectory.resolve("world-b");
+        PlayerProgressStorage firstWorld = new PlayerProgressStorage(firstWorldRoot);
+        PlayerProgressStorage secondWorld = new PlayerProgressStorage(secondWorldRoot);
+
+        firstWorld.save(playerId, PlayerPokedexProgress.empty().recordScan(key())
+                .recordCaught(new PokemonResearchKey("cobblemon:eevee", "normal")));
+
+        assertTrue(firstWorld.load(playerId).isScanned(key()));
+        assertTrue(firstWorld.load(playerId).isCaught(
+                new PokemonResearchKey("cobblemon:eevee", "normal")));
+        assertEquals(PlayerPokedexProgress.empty().stateOf(key()),
+                secondWorld.load(playerId).stateOf(key()));
+        assertFalse(Files.exists(secondWorld.playerFile(playerId)));
+    }
+
+    @Test
     void unsupportedSchemaIsRejectedWithoutReplacingTheFile() throws IOException {
         UUID playerId = UUID.randomUUID();
         PlayerProgressStorage storage = new PlayerProgressStorage(temporaryDirectory);
