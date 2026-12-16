@@ -1,6 +1,7 @@
 package com.joseapo.cobblemonpokedexscan.data;
 
 import com.joseapo.cobblemonpokedexscan.CobblemonFullPokedexScan;
+import com.joseapo.cobblemonpokedexscan.network.ProgressSyncNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -31,8 +32,12 @@ public final class PlayerProgressService {
         ServerLifecycleEvents.SERVER_STARTED.register(PlayerProgressService::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(PlayerProgressService::onServerStopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(PlayerProgressService::onServerStopped);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                loadPlayer(server, handler.getPlayer().getUuid()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            UUID playerId = handler.getPlayer().getUuid();
+            if (loadPlayer(server, playerId)) {
+                syncPlayer(server, playerId);
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 unloadPlayer(server, handler.getPlayer().getUuid()));
         ServerTickEvents.END_SERVER_TICK.register(PlayerProgressService::onEndServerTick);
@@ -54,16 +59,28 @@ public final class PlayerProgressService {
                 server.getSavePath(WorldSavePath.ROOT));
     }
 
-    private static void loadPlayer(MinecraftServer server, UUID playerId) {
+    private static boolean loadPlayer(MinecraftServer server, UUID playerId) {
         try {
             repository(server).get(playerId);
             CobblemonFullPokedexScan.LOGGER.debug("Loaded Pokédex progress for player {}", playerId);
+            return true;
         } catch (IOException exception) {
             CobblemonFullPokedexScan.LOGGER.error(
                     "Could not load Pokédex progress for player {}. Existing file was left untouched.",
                     playerId,
                     exception
             );
+            return false;
+        }
+    }
+
+    /** Sends the latest server-authoritative snapshot to this UUID's connected player only. */
+    public static void syncPlayer(MinecraftServer server, UUID playerId) {
+        try {
+            ProgressSyncNetworking.syncIfOnline(server, playerId, repository(server).get(playerId));
+        } catch (IOException exception) {
+            CobblemonFullPokedexScan.LOGGER.error(
+                    "Could not prepare Pokédex progress sync for player {}.", playerId, exception);
         }
     }
 
