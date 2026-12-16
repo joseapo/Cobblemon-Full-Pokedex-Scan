@@ -63,7 +63,7 @@ public abstract class PokedexEffectivenessTabMixin {
 
         ScaledButton button = new ScaledButton(
                 start + (nativeTabCount * step), y + 181.5F, 16, 16,
-                Identifier.of("cobblemon", "textures/gui/pokedex/tab_stats.png"),
+                Identifier.of("cobblemon_full_pokedex_scan", "textures/gui/pokedex/effectiveness_tab.png"),
                 0.5F, false,
                 pressed -> {
                     if (canSelectTab(cobblemonFullPokedexScan$effectivenessTabIndex)) {
@@ -145,11 +145,11 @@ public abstract class PokedexEffectivenessTabMixin {
         cobblemonFullPokedexScan$receivedButton = ButtonWidget.builder(
                 net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_received_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_RECEIVED)
-        ).dimensions(x, y - 25, 92, 20).build();
+        ).dimensions(x, y - 24, 84, 18).build();
         cobblemonFullPokedexScan$dealtButton = ButtonWidget.builder(
                 net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_DEALT)
-        ).dimensions(x + 96, y - 25, 92, 20).build();
+        ).dimensions(x + 88, y - 24, 84, 18).build();
 
         ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) screen;
         accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$receivedButton);
