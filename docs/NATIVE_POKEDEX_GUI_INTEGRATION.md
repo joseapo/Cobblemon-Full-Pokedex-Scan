@@ -42,8 +42,8 @@ the exact remapped 1.7.3 runtime jar before release.
   `FormData.secondaryType`; the portrait already displays form-specific type
   icons. This is a useful reference for the new type view, but is not enough
   for calculating live battle/Mega Showdown type changes.
-- `PokedexGUI.canSelectTab()` allows a tab when the selected form is in the
-  native encountered forms. This is distinct from the caught-form condition
+- `PokedexGUI.canSelectTab()` allows a tab when the selected form is in
+  the native encountered forms. This is distinct from the caught-form condition
   used by `updateTabInfoElement()`.
 
 ## Critical knowledge-gating distinction
@@ -60,14 +60,44 @@ requires caught status. The project must not fake or mutate Cobblemon's native
 caught records to bypass this condition.
 
 The custom scan/caught record is server-authoritative and player-specific. The
-client integration now builds a temporary view of forms that are either
-scanned or caught in this mod, and supplies that view only while the native
-Pokédex screen is active. This lets the five existing tabs pass their native
-visibility gate without changing native progress, counters, filters, or
-caught indicators.
+client integration builds a temporary view of forms that are either scanned or
+caught in this mod, and supplies that view only while the native Pokédex screen
+is active. This lets the five existing tabs pass their native visibility gate
+without changing native progress, counters, filters, or caught indicators.
 
 Unknown forms remain hidden. Exact species + form identity is used to decide
-which native form entries become visible.
+which native form entries become visible, subject to the native display-form
+mapping described below.
+
+## Important distinction: actual form vs. displayed form
+
+Cobblemon's `PokedexForm` has two different concepts:
+
+- `unlockForms`: the actual form names/aspects that unlock a Pokédex display
+  entry.
+- `displayForm`: the form name used by the GUI to choose the form metadata
+  shown in its panels.
+
+These are not guaranteed to be one-to-one. Cobblemon's dex-entry-additions
+format explicitly supports a hidden form that is not displayed separately:
+it can reuse an existing `displayForm` while listing the hidden form in
+`unlockForms`. For example, a hidden form can unlock the `Normal` display
+entry. This is intentional native grouping, not proof that the two actual
+forms are identical.
+
+The current mod lookup is exact at the progress layer: it checks the saved
+`speciesId` and actual `formId` against the candidate `PokedexForm.unlockForms`.
+It does not add the other `unlockForms` values to scanned/caught history.
+However, the native GUI may still show the metadata associated with the shared
+`displayForm`. That means exact progress isolation and exact displayed
+metadata are separate guarantees.
+
+**Do not claim that every grouped/hidden form currently displays its own
+actual form metadata.** Before extending this behavior, test a species entry
+where two actual form identifiers map to one display form. Confirm what
+Cobblemon intends that shared display entry to show. If separate metadata is
+required, the mod will need a dedicated selected-actual-form view rather than
+only returning native `PokedexForm` display entries.
 
 ## Current first-pass implementation
 
@@ -95,6 +125,10 @@ which native form entries become visible.
   can render researched details.
 - Verify changing selected form refreshes the lookup and never reuses the
   previous form's visibility.
+- Add tests for multiple actual form identifiers grouped under one
+  `displayForm`; ensure scanning one does not mark the others as researched.
+- Decide whether a shared native display form should show its shared metadata
+  or whether the mod needs a separate view of the exact scanned actual form.
 - Verify unknown, scanned-only, and caught states render independently.
 - Verify native caught totals, filters, and caught indicators remain unchanged.
 - Add a dedicated effectiveness view only after the existing layout and tab
@@ -116,6 +150,8 @@ which native form entries become visible.
 - Catch the form: native caught display remains correct.
 - Switch between regional and cosmetic forms: visibility follows the exact
   form's own progress.
+- Test a hidden form that intentionally shares a `displayForm` with another
+  actual form, and verify the displayed metadata is understood and correct.
 - Change language: progress and form identity remain unchanged.
 - Confirm the new view does not overlap existing widgets at supported GUI
   scales and resolutions.
@@ -130,6 +166,8 @@ which native form entries become visible.
 - `DescriptionWidget.kt`, `AbilitiesWidget.kt`, `SizeWidget.kt`,
   `StatsWidget.kt`, and `DropsScrollingWidget.kt`: native information
   presentation widgets.
+- Cobblemon dex-entry-additions documentation: hidden forms can intentionally
+  reuse a display form while listing the hidden identifier in `unlockForms`.
 
 The source mirror is useful for understanding the 1.7.3 implementation. Before
 shipping, cross-check every runtime integration detail against the exact
