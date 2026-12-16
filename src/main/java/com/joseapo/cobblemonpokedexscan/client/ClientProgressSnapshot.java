@@ -57,13 +57,17 @@ public final class ClientProgressSnapshot {
         return state.hasCaughtForm(speciesId, unlockForms);
     }
 
-    /** Adds only forms independently scanned by this player to a temporary GUI view. */
+    /**
+     * Adds this player's researched forms (scanned or caught) to a temporary GUI view.
+     * This never mutates Cobblemon's native Pokédex records.
+     */
     public static List<PokedexForm> includeScannedForms(PokedexEntry entry, List<PokedexForm> nativeForms) {
         List<PokedexForm> visible = new ArrayList<>(nativeForms);
         String speciesId = entry.getSpeciesId().toString();
         for (PokedexForm form : entry.getForms()) {
-            boolean scannedForm = current.hasScannedForm(speciesId, form.getUnlockForms());
-            if (scannedForm && visible.stream().noneMatch(existing ->
+            boolean researchedForm = current.hasScannedForm(speciesId, form.getUnlockForms())
+                    || current.hasCaughtForm(speciesId, form.getUnlockForms());
+            if (researchedForm && visible.stream().noneMatch(existing ->
                     existing.getDisplayForm().equalsIgnoreCase(form.getDisplayForm()))) {
                 visible.add(form);
             }
