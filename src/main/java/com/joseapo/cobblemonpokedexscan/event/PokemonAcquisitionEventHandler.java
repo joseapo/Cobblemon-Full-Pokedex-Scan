@@ -123,12 +123,9 @@ public final class PokemonAcquisitionEventHandler {
         } catch (IOException exception) {
             CobblemonFullPokedexScan.LOGGER.error(
                     "Could not persist caught entry {} / {} for player {} (source: {}). It remains pending for retry.",
-                    key.speciesId(),
-                    key.formId(),
-                    playerId,
-                    source,
-                    exception
-            );
+                    key.speciesId(), key.formId(), playerId, source, exception);
+        } finally {
+            PlayerProgressService.syncPlayer(server, playerId);
         }
     }
 }
