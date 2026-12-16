@@ -64,4 +64,16 @@ class TypeEffectivenessViewModelTest {
         assertThrows(IllegalArgumentException.class,
                 () -> TypeEffectivenessViewModel.offensiveGroups(List.of(), List.of("grass")));
     }
+
+    @Test
+    void defensiveGroupsContainEverySupportedTypeExactlyOnce() {
+        var groups = TypeEffectivenessViewModel.defensiveGroups(List.of("fire", "flying"));
+        List<String> displayedTypes = groups.stream()
+                .flatMap(group -> group.entries().stream())
+                .map(TypeEffectivenessViewModel.TypeEntry::typeId)
+                .toList();
+
+        assertEquals(TypeEffectivenessCalculator.supportedTypeIds().size(), displayedTypes.size());
+        assertEquals(TypeEffectivenessCalculator.supportedTypeIds(), java.util.Set.copyOf(displayedTypes));
+    }
 }
