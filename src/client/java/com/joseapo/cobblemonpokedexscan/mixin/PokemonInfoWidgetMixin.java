@@ -1,8 +1,10 @@
 package com.joseapo.cobblemonpokedexscan.mixin;
 
 import com.cobblemon.mod.common.api.pokedex.AbstractPokedexManager;
+import com.cobblemon.mod.common.api.pokedex.PokedexEntryProgress;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
+import com.cobblemon.mod.common.client.CobblemonClient;
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.PokemonInfoWidget;
 import com.joseapo.cobblemonpokedexscan.client.ClientProgressSnapshot;
 import net.minecraft.util.Identifier;
@@ -42,6 +44,11 @@ public abstract class PokemonInfoWidgetMixin {
         PokedexEntry entry = widget.getCurrentEntry();
         if (entry == null) {
             return false;
+        }
+        boolean nativeCaught = CobblemonClient.INSTANCE.getClientPokedexData()
+                .getKnowledgeForSpecies(entry.getSpeciesId()) == PokedexEntryProgress.CAUGHT;
+        if (nativeCaught) {
+            return true;
         }
         int selectedIndex = widget.getSelectedFormIndex();
         if (selectedIndex < 0 || selectedIndex >= widget.getVisibleForms().size()) {
