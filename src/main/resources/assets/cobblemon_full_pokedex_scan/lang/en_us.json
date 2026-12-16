@@ -35,5 +35,22 @@
   "effectiveness.cobblemon_full_pokedex_scan.description.1x": "Damage equals the usual amount.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "Damage equals half the usual amount.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "Damage equals one quarter of the usual amount.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Damage is reduced to zero."
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Damage is reduced to zero.",
+  "screen.cobblemon_full_pokedex_scan.types.title": "Type effectiveness",
+  "screen.cobblemon_full_pokedex_scan.types.damage_note": "Multipliers indicate damage dealt, not probability.",
+  "screen.cobblemon_full_pokedex_scan.types.damage_received": "Damage received",
+  "screen.cobblemon_full_pokedex_scan.types.damage_dealt": "Damage dealt",
+  "screen.cobblemon_full_pokedex_scan.types.attacks_of_type": "Attacks of type",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.immune": "Immune (takes no damage)",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.quadruple": "Extremely weak",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.double": "Weak",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.normal": "Normal damage",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.half": "Resistant",
+  "effectiveness.cobblemon_full_pokedex_scan.defensive.quarter": "Highly resistant",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.immune": "Cannot deal damage",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.quadruple": "Very effective",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.double": "Effective",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.normal": "Normal damage",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.half": "Not very effective",
+  "effectiveness.cobblemon_full_pokedex_scan.offensive.quarter": "Barely effective"
 }
