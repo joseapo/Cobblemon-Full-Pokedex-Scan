@@ -9,6 +9,7 @@ import com.cobblemon.mod.common.client.gui.pokedex.ScaledButton;
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.DescriptionWidget;
 import com.cobblemon.mod.common.pokemon.FormData;
 import com.cobblemon.mod.common.pokemon.Species;
+import com.cobblemon.mod.common.api.pokemon.evolution.Evolution;
 import com.joseapo.cobblemonpokedexscan.client.gui.EffectivenessWidget;
 import com.joseapo.cobblemonpokedexscan.type.PokemonTypeAdapter;
 import net.minecraft.client.gui.Element;
@@ -39,7 +40,7 @@ public abstract class PokedexEffectivenessTabMixin {
     @Unique private EffectivenessWidget cobblemonFullPokedexScan$effectivenessWidget;
     @Unique private ButtonWidget cobblemonFullPokedexScan$receivedButton;
     @Unique private ButtonWidget cobblemonFullPokedexScan$dealtButton;
-    @Unique private EffectivenessWidget.View cobblemonFullPokedexScan$selectedView = EffectivenessWidget.View.DAMAGE_RECEIVED;
+    @Unique private EffectivenessWidget.View cobblemonFullPokedexScan$selectedView = EffectivenessWidget.View.OVERVIEW;
 
     @Inject(method = "setUpTabs", at = @At("TAIL"))
     private void cobblemonFullPokedexScan$addEffectivenessTab(CallbackInfo ci) {
@@ -145,7 +146,7 @@ public abstract class PokedexEffectivenessTabMixin {
         cobblemonFullPokedexScan$receivedButton = ButtonWidget.builder(
                 net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_received_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_RECEIVED)
-        ).dimensions(x, y - 24, 84, 18).build();
+        ).dimensions(x, y - 14, 84, 18).build();
         cobblemonFullPokedexScan$dealtButton = ButtonWidget.builder(
                 net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_DEALT)
@@ -154,10 +155,82 @@ public abstract class PokedexEffectivenessTabMixin {
         ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) screen;
         accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$receivedButton);
         accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$dealtButton);
-        cobblemonFullPokedexScan$effectivenessWidget = new EffectivenessWidget(
-                x, y, cobblemonFullPokedexScan$getSelectedFormTypeIds(), cobblemonFullPokedexScan$selectedView
-        );
+        if (cobblemonFullPokedexScan$selectedView == EffectivenessWidget.View.OVERVIEW) {
+            cobblemonFullPokedexScan$effectivenessWidget = new EffectivenessWidget(
+                    x, y - 72, cobblemonFullPokedexScan$getOverviewLines()
+            );
+        } else {
+            cobblemonFullPokedexScan$effectivenessWidget = new EffectivenessWidget(
+                    x, y, cobblemonFullPokedexScan$getSelectedFormTypeIds(), cobblemonFullPokedexScan$selectedView
+            );
+        }
         accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$effectivenessWidget);
+    }
+
+    @Unique
+    private List<String> cobblemonFullPokedexScan$getOverviewLines() {
+        Species species = selectedEntry == null
+                ? null : PokemonSpecies.getByIdentifier(selectedEntry.getSpeciesId());
+        if (species == null || selectedForm == null) {
+            return List.of(net.minecraft.text.Text.translatable(
+                    "screen.cobblemon_full_pokedex_scan.types.unknown").getString());
+        }
+        FormData form = species.getForms().stream()
+                .filter(candidate -> candidate.getName().equalsIgnoreCase(selectedForm.getDisplayForm()))
+                .findFirst().orElse(species.getStandardForm());
+        String name = species.getTranslatedName().getString();
+        String types = cobblemonFullPokedexScan$getSelectedFormTypeIds().stream()
+                .map(type -> net.minecraft.text.Text.translatable("type.cobblemon_full_pokedex_scan." + type).getString())
+                .collect(java.util.stream.Collectors.joining(" / "));
+        return List.of(
+                net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.overview_name", name).getString(),
+                net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.overview_types", types).getString(),
+                cobblemonFullPokedexScan$getEvolutionSummary(form),
+                net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.overview_hint").getString()
+        );
+    }
+
+    @Unique
+    private String cobblemonFullPokedexScan$getEvolutionSummary(FormData form) {
+        java.util.Set<String> outcomes = new java.util.LinkedHashSet<>();
+        java.util.Set<String> uniqueTargets = new java.util.LinkedHashSet<>();
+        java.util.Set<String> currentTypes = new java.util.LinkedHashSet<>(cobblemonFullPokedexScan$getSelectedFormTypeIds());
+        for (Evolution evolution : form.getEvolutions()) {
+            String targetId = evolution.getResult().getSpecies();
+            if (targetId == null || targetId.isBlank()) continue;
+            String targetFormName = evolution.getResult().getForm();
+            String key = targetId.toLowerCase(java.util.Locale.ROOT) + ":"
+                    + (targetFormName == null ? "" : targetFormName.toLowerCase(java.util.Locale.ROOT));
+            if (!uniqueTargets.add(key)) continue;
+            Species target = null;
+            Identifier identifier = Identifier.tryParse(targetId);
+            if (identifier != null) target = PokemonSpecies.getByIdentifier(identifier);
+            if (target == null) target = PokemonSpecies.getByName(targetId);
+            if (target == null) continue;
+            FormData targetForm = targetFormName == null
+                    ? target.getStandardForm() : target.getFormByName(targetFormName);
+            java.util.Set<String> nextTypes = new java.util.LinkedHashSet<>(PokemonTypeAdapter.getTypeIds(targetForm.getTypes()));
+            if (currentTypes.equals(nextTypes)) outcomes.add("same");
+            else if (nextTypes.size() > currentTypes.size() && nextTypes.containsAll(currentTypes)) outcomes.add("adds");
+            else outcomes.add("changes");
+        }
+        int count = uniqueTargets.size();
+        if (count == 0) return net.minecraft.text.Text.translatable(
+                "screen.cobblemon_full_pokedex_scan.types.evolution_none").getString();
+        String countLine = net.minecraft.text.Text.translatable(
+                count == 1 ? "screen.cobblemon_full_pokedex_scan.types.evolution_count_one"
+                        : "screen.cobblemon_full_pokedex_scan.types.evolution_count_many", count).getString();
+        String detailKey;
+        if (outcomes.size() != 1) {
+            detailKey = "screen.cobblemon_full_pokedex_scan.types.evolution_varies";
+        } else {
+            detailKey = switch (outcomes.iterator().next()) {
+                case "same" -> "screen.cobblemon_full_pokedex_scan.types.evolution_same";
+                case "adds" -> "screen.cobblemon_full_pokedex_scan.types.evolution_adds";
+                default -> "screen.cobblemon_full_pokedex_scan.types.evolution_changes";
+            };
+        }
+        return countLine + " " + net.minecraft.text.Text.translatable(detailKey).getString();
     }
 
     @Unique
