@@ -57,12 +57,16 @@
   "screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab": "Damage dealt",
   "screen.cobblemon_full_pokedex_scan.types.overview_name": "%s",
   "screen.cobblemon_full_pokedex_scan.types.overview_types": "Types: %s",
-  "screen.cobblemon_full_pokedex_scan.types.overview_hint": "Choose which effectiveness information you want to view.",
+  "screen.cobblemon_full_pokedex_scan.types.overview_hint": "See the damage it receives from other types and the damage its attacks deal.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_none": "It has no further evolutions.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_count_one": "It has 1 possible evolution.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_count_many": "It has %s possible evolutions.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_same": "Its evolution keeps the same types.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_changes": "Its evolution changes type.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_adds": "Its evolution gains an additional type.",
-  "screen.cobblemon_full_pokedex_scan.types.evolution_varies": "Its types may stay the same, change, or expand depending on the evolution."
+  "screen.cobblemon_full_pokedex_scan.types.evolution_varies": "Type changes depend on the evolution.",
+  "screen.cobblemon_full_pokedex_scan.types.evolution_possible_types": "Possible types after evolution: %s.",
+  "screen.cobblemon_full_pokedex_scan.types.evolution_loses": "Its evolution loses one of its types.",
+  "screen.cobblemon_full_pokedex_scan.types.evolution_unknown": "Evolution information unavailable.",
+  "screen.cobblemon_full_pokedex_scan.types.offensive_single_type": "Results against single-type opponents."
 }

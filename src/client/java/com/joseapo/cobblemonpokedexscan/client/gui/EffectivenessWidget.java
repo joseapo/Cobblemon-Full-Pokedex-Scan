@@ -23,9 +23,9 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
     private static final String GROUP_ROOT = "effectiveness.cobblemon_full_pokedex_scan.";
     private static final String TYPE_ROOT = "type.cobblemon_full_pokedex_scan.";
 
-    public EffectivenessWidget(int x, int y, Collection<String> typeIds, View view) {
+    public EffectivenessWidget(int x, int y, Collection<String> typeIds, View view, String pokemonName) {
         super(x, y);
-        setText(buildLines(typeIds, view));
+        setText(buildLines(typeIds, view, pokemonName));
     }
 
     public EffectivenessWidget(int x, int y, List<String> lines) {
@@ -33,7 +33,7 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         setText(List.copyOf(lines));
     }
 
-    static List<String> buildLines(Collection<String> typeIds, View view) {
+    static List<String> buildLines(Collection<String> typeIds, View view, String pokemonName) {
         Objects.requireNonNull(typeIds, "typeIds");
         Objects.requireNonNull(view, "view");
         List<String> lines = new ArrayList<>();
@@ -47,8 +47,15 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         if (view == View.OVERVIEW) {
             return List.of();
         } else if (view == View.DAMAGE_RECEIVED) {
+            lines.add(translated(ROOT + "damage_received"));
+            lines.add(pokemonName + " — " + typeIds.stream().map(t -> translated(TYPE_ROOT + t)).collect(Collectors.joining(" / ")));
+            lines.add(translated(ROOT + "damage_note"));
             appendGroups(lines, model.defensiveGroups(), false);
         } else {
+            lines.add(translated(ROOT + "damage_dealt"));
+            lines.add(pokemonName + " — " + typeIds.stream().map(t -> translated(TYPE_ROOT + t)).collect(Collectors.joining(" / ")));
+            lines.add(translated(ROOT + "damage_note"));
+            lines.add(translated(ROOT + "offensive_single_type"));
             for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
                 lines.add(translated(ROOT + "attacks_of_type") + ": "
                         + translated(TYPE_ROOT + section.attackingTypeId()));
