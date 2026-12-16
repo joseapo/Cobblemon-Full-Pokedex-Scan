@@ -43,6 +43,15 @@ dependencies {
 }
 
 loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        cobblemon_full_pokedex_scan {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+
     mixin {
         defaultRefmapName = "cobblemon-full-pokedex-scan-refmap.json"
     }
