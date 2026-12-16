@@ -1,6 +1,6 @@
 package com.joseapo.cobblemonpokedexscan.mixin;
 
-import com.cobblemon.mod.common.api.pokedex.AbstractPokedexManager;
+import com.cobblemon.mod.common.api.storage.player.client.ClientPokedexManager;
 import com.cobblemon.mod.common.api.pokedex.PokedexEntryProgress;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
@@ -19,11 +19,11 @@ public abstract class PokemonInfoWidgetMixin {
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/cobblemon/mod/common/api/pokedex/AbstractPokedexManager;getKnowledgeForSpecies(Lnet/minecraft/util/Identifier;)Lcom/cobblemon/mod/common/api/pokedex/PokedexEntryProgress;"
+                    target = "Lcom/cobblemon/mod/common/api/storage/player/client/ClientPokedexManager;getKnowledgeForSpecies(Lnet/minecraft/util/Identifier;)Lcom/cobblemon/mod/common/api/pokedex/PokedexEntryProgress;"
             )
     )
     private PokedexEntryProgress cobblemonFullPokedexScan$showScannedSpeciesName(
-            AbstractPokedexManager manager, Identifier speciesId) {
+            ClientPokedexManager manager, Identifier speciesId) {
         PokedexEntryProgress nativeKnowledge = manager.getKnowledgeForSpecies(speciesId);
         if (nativeKnowledge == PokedexEntryProgress.NONE
                 && ClientProgressSnapshot.current().hasScannedSpecies(speciesId.toString())) {
