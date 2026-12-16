@@ -61,10 +61,8 @@ public final class ClientProgressSnapshot {
         List<PokedexForm> visible = new ArrayList<>(nativeForms);
         String speciesId = entry.getSpeciesId().toString();
         for (PokedexForm form : entry.getForms()) {
-            boolean scannedForm = form.getUnlockForms().stream().anyMatch(formId ->
-                    current.isScanned(new PokemonResearchKey(speciesId, formId))
-                            || current.scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
-                            && key.formId().equalsIgnoreCase(formId)));
+            boolean scannedForm = current.scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
+                    && form.getUnlockForms().stream().anyMatch(formId -> key.formId().equalsIgnoreCase(formId)));
             if (scannedForm && visible.stream().noneMatch(existing ->
                     existing.getDisplayForm().equalsIgnoreCase(form.getDisplayForm()))) {
                 visible.add(form);
