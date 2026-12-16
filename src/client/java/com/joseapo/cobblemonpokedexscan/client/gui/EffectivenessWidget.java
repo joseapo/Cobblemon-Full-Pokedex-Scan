@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 /** Scrollable view for one direction of type effectiveness at a time. */
 public final class EffectivenessWidget extends InfoTextScrollWidget {
     public enum View {
+        OVERVIEW,
         DAMAGE_RECEIVED,
         DAMAGE_DEALT
     }
@@ -27,6 +28,11 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         setText(buildLines(typeIds, view));
     }
 
+    public EffectivenessWidget(int x, int y, List<String> lines) {
+        super(x, y);
+        setText(List.copyOf(lines));
+    }
+
     static List<String> buildLines(Collection<String> typeIds, View view) {
         Objects.requireNonNull(typeIds, "typeIds");
         Objects.requireNonNull(view, "view");
@@ -38,7 +44,9 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         }
 
         TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
-        if (view == View.DAMAGE_RECEIVED) {
+        if (view == View.OVERVIEW) {
+            return List.of();
+        } else if (view == View.DAMAGE_RECEIVED) {
             appendGroups(lines, model.defensiveGroups(), false);
         } else {
             for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
@@ -60,8 +68,8 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
             String types = group.entries().stream()
                     .map(entry -> translated(TYPE_ROOT + entry.typeId()))
                     .collect(Collectors.joining(", "));
-            lines.add(translated(GROUP_ROOT + category) + " ("
-                    + group.multiplier().label() + "): " + types);
+            lines.add(types + " — " + group.multiplier().label() + " — "
+                    + translated(GROUP_ROOT + category));
         }
     }
 
