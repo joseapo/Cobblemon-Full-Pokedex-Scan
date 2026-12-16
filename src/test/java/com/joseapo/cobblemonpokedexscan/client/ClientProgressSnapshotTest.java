@@ -5,7 +5,7 @@ import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
 import com.joseapo.cobblemonpokedexscan.data.PlayerPokedexProgress;
 import com.joseapo.cobblemonpokedexscan.data.PokemonResearchKey;
 import com.joseapo.cobblemonpokedexscan.network.ProgressSyncPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Identifier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,7 @@ class ClientProgressSnapshotTest {
     @Test
     void scannedFormIsAddedOnlyToTemporaryGuiFormList() {
         PokedexEntry entry = new PokedexEntry(
-                ResourceLocation.fromNamespaceAndPath("cobblemon", "raichu"),
+                Identifier.of("cobblemon", "raichu"),
                 ResourceLocation.fromNamespaceAndPath("cobblemon", "raichu"));
         PokedexForm normal = new PokedexForm();
         normal.setDisplayForm("Normal");
