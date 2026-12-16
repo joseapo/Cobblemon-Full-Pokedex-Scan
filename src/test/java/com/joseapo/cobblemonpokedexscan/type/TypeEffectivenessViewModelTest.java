@@ -17,12 +17,12 @@ class TypeEffectivenessViewModelTest {
 
         assertEquals(
                 List.of(
+                        TypeEffectivenessCalculator.Multiplier.IMMUNE,
                         TypeEffectivenessCalculator.Multiplier.QUADRUPLE,
                         TypeEffectivenessCalculator.Multiplier.DOUBLE,
                         TypeEffectivenessCalculator.Multiplier.NORMAL,
                         TypeEffectivenessCalculator.Multiplier.HALF,
-                        TypeEffectivenessCalculator.Multiplier.QUARTER,
-                        TypeEffectivenessCalculator.Multiplier.IMMUNE
+                        TypeEffectivenessCalculator.Multiplier.QUARTER
                 ),
                 groups.stream().map(TypeEffectivenessViewModel.Group::multiplier).toList()
         );
@@ -64,6 +64,28 @@ class TypeEffectivenessViewModelTest {
                 .containsAll(List.of("grass", "bug", "steel", "ice")));
         assertTrue(typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.HALF)
                 .containsAll(List.of("fire", "water", "rock", "dragon")));
+    }
+
+    @Test
+    void normalTypeOffenseShowsGhostImmunityAndRockSteelResistance() {
+        var groups = TypeEffectivenessViewModel.offensiveGroups("normal");
+
+        Map<TypeEffectivenessCalculator.Multiplier, List<String>> typesByMultiplier =
+                groups.stream().collect(Collectors.toMap(
+                        TypeEffectivenessViewModel.Group::multiplier,
+                        group -> group.entries().stream()
+                                .map(TypeEffectivenessViewModel.TypeEntry::typeId)
+                                .toList()
+                ));
+
+        assertEquals(List.of("ghost"),
+                typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.IMMUNE));
+        assertTrue(typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.HALF)
+                .containsAll(List.of("rock", "steel")));
+        assertTrue(typesByMultiplier.get(TypeEffectivenessCalculator.Multiplier.NORMAL)
+                .contains("bug"));
+        assertEquals(TypeEffectivenessCalculator.Multiplier.IMMUNE,
+                groups.get(0).multiplier());
     }
 
     @Test
