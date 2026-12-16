@@ -68,5 +68,6 @@
   "screen.cobblemon_full_pokedex_scan.types.evolution_possible_types": "Possible types after evolution: %s.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_loses": "Its evolution loses one of its types.",
   "screen.cobblemon_full_pokedex_scan.types.evolution_unknown": "Evolution information unavailable.",
-  "screen.cobblemon_full_pokedex_scan.types.offensive_single_type": "Results against single-type opponents."
+  "screen.cobblemon_full_pokedex_scan.types.offensive_single_type": "Results against single-type opponents.",
+  "message.cobblemon_full_pokedex_scan.starter_kit_received": "Your starter kit is ready!"
 }

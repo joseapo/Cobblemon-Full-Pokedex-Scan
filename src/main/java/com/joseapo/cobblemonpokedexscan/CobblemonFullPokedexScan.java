@@ -2,6 +2,7 @@ package com.joseapo.cobblemonpokedexscan;
 
 import com.joseapo.cobblemonpokedexscan.data.PlayerProgressService;
 import com.joseapo.cobblemonpokedexscan.event.PokemonScanEventHandler;
+import com.joseapo.cobblemonpokedexscan.event.StarterKitEventHandler;
 import com.joseapo.cobblemonpokedexscan.event.PokemonAcquisitionEventHandler;
 import com.joseapo.cobblemonpokedexscan.network.ProgressSyncNetworking;
 import net.fabricmc.api.ModInitializer;
@@ -21,6 +22,7 @@ public final class CobblemonFullPokedexScan implements ModInitializer {
         PlayerProgressService.register();
         PokemonScanEventHandler.register();
         PokemonAcquisitionEventHandler.register();
+        StarterKitEventHandler.register();
         LOGGER.info("Cobblemon Full Pokedex Scan foundation initialized.");
     }
 }
