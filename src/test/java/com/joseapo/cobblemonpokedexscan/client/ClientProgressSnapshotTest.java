@@ -44,4 +44,23 @@ class ClientProgressSnapshotTest {
         assertTrue(state.hasScannedForm("cobblemon:raichu", Set.of("alolan")));
         assertFalse(state.hasScannedForm("cobblemon:raichu", Set.of("normal")));
     }
+
+    @Test
+    void groupedDisplayFormCanBeUnlockedByAnActualFormWithoutMergingProgress() {
+        // Cobblemon may expose one display form whose unlockForms include
+        // both the ordinary form and a hidden actual form.
+        Set<String> groupedUnlockForms = Set.of("normal", "venom");
+        ClientProgressState state = new ClientProgressState(
+                Set.of(new PokemonResearchKey("cobblemon:arbok", "venom")), Set.of());
+
+        assertTrue(state.hasScannedForm("cobblemon:arbok", groupedUnlockForms));
+        assertFalse(state.hasScannedForm("cobblemon:arbok", Set.of("normal")));
+        assertFalse(state.hasScannedForm("cobblemon:arbok", Set.of("other")));
+
+        // Visibility of a shared display entry must not synthesize progress
+        // for the other actual forms represented by that entry.
+        assertEquals(Set.of(new PokemonResearchKey("cobblemon:arbok", "venom")),
+                state.scannedEntries());
+        assertTrue(state.caughtEntries().isEmpty());
+    }
 }
