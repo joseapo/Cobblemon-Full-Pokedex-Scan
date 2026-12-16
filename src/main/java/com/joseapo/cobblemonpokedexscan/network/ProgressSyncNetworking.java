@@ -16,11 +16,13 @@ public final class ProgressSyncNetworking {
         PayloadTypeRegistry.playS2C().register(ProgressSyncPayload.ID, ProgressSyncPayload.CODEC);
     }
 
-    public static void syncIfOnline(MinecraftServer server, UUID playerId,
-                                    com.joseapo.cobblemonpokedexscan.data.PlayerPokedexProgress progress) {
+    public static boolean syncIfOnline(MinecraftServer server, UUID playerId,
+                                       com.joseapo.cobblemonpokedexscan.data.PlayerPokedexProgress progress) {
         ServerPlayerEntity player = server.getPlayerManager().getPlayer(playerId);
-        if (player != null && ServerPlayNetworking.canSend(player, ProgressSyncPayload.ID)) {
-            ServerPlayNetworking.send(player, ProgressSyncPayload.from(progress));
+        if (player == null || !ServerPlayNetworking.canSend(player, ProgressSyncPayload.ID)) {
+            return false;
         }
+        ServerPlayNetworking.send(player, ProgressSyncPayload.from(progress));
+        return true;
     }
 }
