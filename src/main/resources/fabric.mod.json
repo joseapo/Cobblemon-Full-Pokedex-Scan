@@ -25,5 +25,8 @@
     "java": ">=21",
     "fabric-api": "*",
     "cobblemon": ">=1.7.3"
-  }
+  },
+  "mixins": [
+    "cobblemon_full_pokedex_scan.mixins.json"
+  ]
 }
