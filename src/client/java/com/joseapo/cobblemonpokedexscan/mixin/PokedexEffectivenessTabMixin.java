@@ -9,7 +9,7 @@ import com.cobblemon.mod.common.pokemon.FormData;
 import com.cobblemon.mod.common.pokemon.Species;
 import com.joseapo.cobblemonpokedexscan.client.gui.EffectivenessWidget;
 import com.joseapo.cobblemonpokedexscan.type.PokemonTypeAdapter;
-import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.GuiEventListener;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Final;
@@ -29,7 +29,7 @@ public abstract class PokedexEffectivenessTabMixin {
     @Shadow private PokedexEntry selectedEntry;
     @Shadow private PokedexForm selectedForm;
     @Shadow public int tabInfoIndex;
-    @Shadow public Element tabInfoElement;
+    @Shadow public GuiEventListener tabInfoElement;
 
     @Shadow public abstract boolean canSelectTab(int tabIndex);
     @Shadow public abstract void displaytabInfoElement(int tabIndex, boolean update);
@@ -38,16 +38,22 @@ public abstract class PokedexEffectivenessTabMixin {
 
     @Inject(method = "setUpTabs", at = @At("TAIL"))
     private void cobblemonFullPokedexScan$addEffectivenessTab(CallbackInfo ci) {
-        if (cobblemonFullPokedexScan$effectivenessTabIndex >= 0) return;
-
         int nativeTabCount = tabButtons.size();
         cobblemonFullPokedexScan$effectivenessTabIndex = nativeTabCount;
         Screen screen = (Screen) (Object) this;
         float x = (screen.width - 345) / 2.0F;
         float y = (screen.height - 207) / 2.0F;
-        float buttonX = nativeTabCount <= 5
-                ? x + 197.0F + (nativeTabCount * 25.0F)
-                : x + 190.5F + (nativeTabCount * 22.0F);
+
+        // If the installed build has six native tabs, compress the row to the
+        // six/seven-tab spacing already considered in Cobblemon's source.
+        float step = nativeTabCount >= 6 ? 22.0F : 25.0F;
+        float start = nativeTabCount >= 6 ? x + 190.5F : x + 197.0F;
+        if (nativeTabCount >= 6) {
+            for (int i = 0; i < nativeTabCount; i++) {
+                tabButtons.get(i).buttonX = start + (i * step);
+            }
+        }
+        float buttonX = start + (nativeTabCount * step);
 
         ScaledButton button = new ScaledButton(
                 buttonX, y + 181.5F, 16, 16,

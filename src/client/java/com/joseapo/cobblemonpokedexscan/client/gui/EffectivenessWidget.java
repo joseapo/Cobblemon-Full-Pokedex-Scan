@@ -11,12 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * Scrollable, localized presentation of the selected form's type matchups.
- *
- * Defensive entries describe damage received. Offensive sections remain
- * separate for each attacking type, including dual-type Pokémon.
- */
+/** Scrollable, localized defensive and offensive type matchup presentation. */
 public final class EffectivenessWidget extends InfoTextScrollWidget {
     private static final String ROOT = "screen.cobblemon_full_pokedex_scan.types.";
     private static final String GROUP_ROOT = "effectiveness.cobblemon_full_pokedex_scan.group.";
@@ -29,9 +24,13 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
 
     static List<String> buildLines(Collection<String> typeIds) {
         Objects.requireNonNull(typeIds, "typeIds");
-        TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
         List<String> lines = new ArrayList<>();
+        if (typeIds.isEmpty()) {
+            lines.add(translated(ROOT + "unknown"));
+            return List.copyOf(lines);
+        }
 
+        TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
         lines.add(translated(ROOT + "defensive"));
         appendGroups(lines, model.defensiveGroups());
 
