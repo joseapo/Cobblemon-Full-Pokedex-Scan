@@ -1,7 +1,9 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "package": "com.joseapo.cobblemonpokedexscan.mixin",
   "compatibilityLevel": "JAVA_21",
+  "refmap": "cobblemon-full-pokedex-scan-refmap.json",
   "mixins": [],
   "client": [
     "AbstractPokedexManagerMixin",
