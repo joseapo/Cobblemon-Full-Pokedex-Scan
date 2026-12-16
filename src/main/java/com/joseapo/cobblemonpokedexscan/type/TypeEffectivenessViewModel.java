@@ -13,7 +13,7 @@ import java.util.Objects;
  * localization or rendering concerns into the effectiveness calculator.
  *
  * Defensive groups answer: "Which attack types hurt this Pokémon, and how much?"
- * Offensive groups answer: "How effective are this Pokémon's types when attacking?"
+ * Offensive groups answer: "Which target types are weak or resistant to this Pokémon's move type?"
  */
 public final class TypeEffectivenessViewModel {
     private static final List<TypeEffectivenessCalculator.Multiplier> DISPLAY_ORDER = List.of(
@@ -81,27 +81,20 @@ public final class TypeEffectivenessViewModel {
     }
 
     /**
-     * Groups the attacker's one or two types by their effectiveness against
-     * the supplied defending types. The attacker's types are evaluated
-     * independently, never multiplied together.
+     * Groups every possible defending type by the damage dealt by one of the
+     * selected Pokémon's move types. For dual-type Pokémon, call this method
+     * once per attacking type so their offensive matchups remain distinct.
      */
-    public static List<Group> offensiveGroups(
-            Collection<String> attackingTypeIds,
-            Collection<String> defendingTypeIds
-    ) {
-        Objects.requireNonNull(attackingTypeIds, "attackingTypeIds");
-        Objects.requireNonNull(defendingTypeIds, "defendingTypeIds");
-        if (attackingTypeIds.isEmpty() || attackingTypeIds.size() > 2) {
-            throw new IllegalArgumentException("One or two attacking types are required.");
-        }
-
+    public static List<Group> offensiveGroups(String attackingTypeId) {
+        Objects.requireNonNull(attackingTypeId, "attackingTypeId");
         EnumMap<TypeEffectivenessCalculator.Multiplier, List<TypeEntry>> grouped =
                 new EnumMap<>(TypeEffectivenessCalculator.Multiplier.class);
-        for (String attackingType : attackingTypeIds) {
+
+        for (String defendingType : TypeEffectivenessCalculator.supportedTypeIds()) {
             var result = TypeEffectivenessCalculator.calculateDamageReceived(
-                    attackingType, defendingTypeIds);
+                    attackingTypeId, List.of(defendingType));
             grouped.computeIfAbsent(result.multiplier(), ignored -> new ArrayList<>())
-                    .add(new TypeEntry(attackingType, result));
+                    .add(new TypeEntry(defendingType, result));
         }
         return toOrderedGroups(grouped);
     }
