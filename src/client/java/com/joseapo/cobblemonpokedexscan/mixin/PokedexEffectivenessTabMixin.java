@@ -3,6 +3,7 @@ package com.joseapo.cobblemonpokedexscan.mixin;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexEntry;
 import com.cobblemon.mod.common.api.pokedex.entry.PokedexForm;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.cobblemon.mod.common.client.CobblemonClient;
 import com.cobblemon.mod.common.client.gui.pokedex.PokedexGUI;
 import com.cobblemon.mod.common.client.gui.pokedex.ScaledButton;
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.DescriptionWidget;
@@ -47,13 +48,18 @@ public abstract class PokedexEffectivenessTabMixin {
         float start = nativeTabCount >= 6 ? x + 190.5F : x + 197.0F;
         if (nativeTabCount >= 6) {
             for (int i = 0; i < nativeTabCount; i++) {
-                tabButtons.get(i).setButtonX(start + (i * step));
+                ScaledButton nativeButton = tabButtons.get(i);
+                float buttonX = start + (i * step);
+                // ScaledButton draws/hit-tests with buttonX but Minecraft Button
+                // dispatches clicks using its inherited x field. Keep both aligned.
+                nativeButton.setButtonX(buttonX);
+                nativeButton.setX((int) buttonX);
             }
         }
 
         ScaledButton button = new ScaledButton(
                 start + (nativeTabCount * step), y + 181.5F, 16, 16,
-                Identifier.of("cobblemon_full_pokedex_scan", "textures/gui/pokedex/effectiveness_tab.png"),
+                Identifier.of("cobblemon", "textures/gui/pokedex/tab_stats.png"),
                 0.5F, false,
                 pressed -> {
                     if (canSelectTab(cobblemonFullPokedexScan$effectivenessTabIndex)) {
@@ -88,6 +94,18 @@ public abstract class PokedexEffectivenessTabMixin {
         cobblemonFullPokedexScan$removeEffectivenessWidget();
         if (tabIndex != cobblemonFullPokedexScan$effectivenessTabIndex
                 || cobblemonFullPokedexScan$effectivenessTabIndex < 0) return;
+
+        // A selection change can call displaytabInfoElement directly, bypassing
+        // canSelectTab(). Do not let the custom panel reveal types for an
+        // undiscovered species/form.
+        boolean formDiscovered = selectedEntry != null && selectedForm != null
+                && CobblemonClient.INSTANCE.getClientPokedexData()
+                .getEncounteredForms(selectedEntry).contains(selectedForm);
+        if (!formDiscovered) {
+            displaytabInfoElement(0, update);
+            ci.cancel();
+            return;
+        }
 
         // Let Cobblemon clean up its own active panel and any native sub-buttons.
         displaytabInfoElement(0, false);
