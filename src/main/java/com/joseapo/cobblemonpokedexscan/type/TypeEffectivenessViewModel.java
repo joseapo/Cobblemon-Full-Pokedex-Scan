@@ -17,12 +17,12 @@ import java.util.Objects;
  */
 public final class TypeEffectivenessViewModel {
     private static final List<TypeEffectivenessCalculator.Multiplier> DISPLAY_ORDER = List.of(
+            TypeEffectivenessCalculator.Multiplier.IMMUNE,
             TypeEffectivenessCalculator.Multiplier.QUADRUPLE,
             TypeEffectivenessCalculator.Multiplier.DOUBLE,
             TypeEffectivenessCalculator.Multiplier.NORMAL,
             TypeEffectivenessCalculator.Multiplier.HALF,
-            TypeEffectivenessCalculator.Multiplier.QUARTER,
-            TypeEffectivenessCalculator.Multiplier.IMMUNE
+            TypeEffectivenessCalculator.Multiplier.QUARTER
     );
 
     private TypeEffectivenessViewModel() {
