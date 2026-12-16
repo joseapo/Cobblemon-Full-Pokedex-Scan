@@ -45,17 +45,14 @@ public abstract class PokemonInfoWidgetMixin {
         if (entry == null) {
             return false;
         }
-        boolean nativelyCaught = CobblemonClient.INSTANCE.getClientPokedexData()
-                .getKnowledgeForSpecies(entry.getSpeciesId()) == PokedexEntryProgress.CAUGHT;
-        if (nativelyCaught) {
-            return true;
-        }
         int selectedIndex = widget.getSelectedFormIndex();
         if (selectedIndex < 0 || selectedIndex >= widget.getVisibleForms().size()) {
             return false;
         }
         PokedexForm selectedForm = widget.getVisibleForms().get(selectedIndex);
-        return ClientProgressSnapshot.current().hasScannedForm(
-                entry.getSpeciesId().toString(), selectedForm.getUnlockForms());
+        ClientProgressSnapshot snapshot = ClientProgressSnapshot.current();
+        String speciesId = entry.getSpeciesId().toString();
+        return snapshot.hasCaughtForm(speciesId, selectedForm.getUnlockForms())
+                || snapshot.hasScannedForm(speciesId, selectedForm.getUnlockForms());
     }
 }
