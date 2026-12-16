@@ -53,6 +53,11 @@ public final class ClientProgressSnapshot {
         return scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId));
     }
 
+    public boolean hasScannedForm(String speciesId, java.util.Collection<String> unlockForms) {
+        return scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
+                && unlockForms.stream().anyMatch(form -> key.formId().equalsIgnoreCase(form)));
+    }
+
     /**
      * Adds only forms independently scanned by this player to a temporary GUI view.
      * The native manager and its records, counters and filters remain untouched.
@@ -61,8 +66,7 @@ public final class ClientProgressSnapshot {
         List<PokedexForm> visible = new ArrayList<>(nativeForms);
         String speciesId = entry.getSpeciesId().toString();
         for (PokedexForm form : entry.getForms()) {
-            boolean scannedForm = current.scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
-                    && form.getUnlockForms().stream().anyMatch(formId -> key.formId().equalsIgnoreCase(formId)));
+            boolean scannedForm = current.hasScannedForm(speciesId, form.getUnlockForms());
             if (scannedForm && visible.stream().noneMatch(existing ->
                     existing.getDisplayForm().equalsIgnoreCase(form.getDisplayForm()))) {
                 visible.add(form);
