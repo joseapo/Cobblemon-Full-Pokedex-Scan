@@ -197,3 +197,14 @@ The exact 1.7.3 `PokedexGUI.kt` source confirms that a sixth tab is a realistic 
 6. Verify screen sizes and GUI scales in-game before calling the layout complete.
 
 This is a source-level feasibility conclusion only. The sixth tab has **not** yet been implemented or runtime-tested. If the custom sixth panel requires invasive changes to native widget lifecycle or causes layout problems, use a small secondary tab inside the details panel rather than changing the five native tabs.
+
+
+## Form-type source confirmed for the effectiveness panel
+
+A further source check of the exact Cobblemon 1.7.3 `FormData.kt` confirms that `FormData` exposes a public `types: Iterable<ElementalType>` getter. It is built from the form's `primaryType` and `secondaryType`, including the native fallback rules for unspecified form types.
+
+This means the Pokédex effectiveness panel can calculate from the selected `FormData.getTypes()` directly. It does not need to find a spawned Pokémon, inspect the player's party, or construct a temporary Pokémon just to read its typing. That is the correct source for a static Pokédex entry and naturally follows the selected display form's metadata.
+
+The existing `PokemonTypeAdapter.getTypeIds(Pokemon)` remains appropriate for live Pokémon/battle checks, because it reads the active runtime form. The UI integration should add a small adapter overload for `Iterable<ElementalType>` (or adapt the form's type IDs at the widget boundary) rather than changing the live-Pokémon method's semantics.
+
+Important boundary: a Pokédex form entry represents form metadata, not necessarily an active battle transformation supplied by another mod. Mega Showdown's live battle type override must continue to be checked separately in battle/runtime compatibility tests.
