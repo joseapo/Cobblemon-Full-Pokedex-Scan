@@ -46,7 +46,7 @@ public abstract class PokedexEffectivenessTabMixin {
         float start = nativeTabCount >= 6 ? x + 190.5F : x + 197.0F;
         if (nativeTabCount >= 6) {
             for (int i = 0; i < nativeTabCount; i++) {
-                tabButtons.get(i).buttonX = start + (i * step);
+                tabButtons.get(i).setButtonX(start + (i * step));
             }
         }
 
