@@ -24,7 +24,7 @@ class ClientProgressSnapshotTest {
     void scannedFormIsAddedOnlyToTemporaryGuiFormList() {
         PokedexEntry entry = new PokedexEntry(
                 Identifier.of("cobblemon", "raichu"),
-                ResourceLocation.fromNamespaceAndPath("cobblemon", "raichu"));
+                Identifier.of("cobblemon", "raichu"));
         PokedexForm normal = new PokedexForm();
         normal.setDisplayForm("Normal");
         normal.getUnlockForms().add("normal");
@@ -48,8 +48,8 @@ class ClientProgressSnapshotTest {
     @Test
     void unknownFormIsNotAddedToGuiFormList() {
         PokedexEntry entry = new PokedexEntry(
-                ResourceLocation.fromNamespaceAndPath("cobblemon", "raichu"),
-                ResourceLocation.fromNamespaceAndPath("cobblemon", "raichu"));
+                Identifier.of("cobblemon", "raichu"),
+                Identifier.of("cobblemon", "raichu"));
         PokedexForm alolan = new PokedexForm();
         alolan.setDisplayForm("Alolan");
         alolan.getUnlockForms().add("alolan");
