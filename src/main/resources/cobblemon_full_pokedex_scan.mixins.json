@@ -6,7 +6,8 @@
   "client": [
     "AbstractPokedexManagerMixin",
     "PokemonInfoWidgetMixin",
-    "PokedexEffectivenessTabMixin"
+    "PokedexEffectivenessTabMixin",
+    "ScreenWidgetAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
