@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.joseapo.cobblemonpokedexscan.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "AbstractPokedexManagerMixin",
+    "PokemonInfoWidgetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
