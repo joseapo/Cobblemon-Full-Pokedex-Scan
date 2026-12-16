@@ -89,13 +89,14 @@ public abstract class PokedexEffectivenessTabMixin {
         ci.cancel();
     }
 
-    @Inject(method = "updateTabInfoElement", at = @At("TAIL"))
+    @Inject(method = "updateTabInfoElement", at = @At("HEAD"), cancellable = true)
     private void cobblemonFullPokedexScan$refreshEffectivenessWidget(CallbackInfo ci) {
         if (tabInfoIndex != cobblemonFullPokedexScan$effectivenessTabIndex
                 || cobblemonFullPokedexScan$effectivenessTabIndex < 0) return;
         Screen screen = (Screen) (Object) this;
         cobblemonFullPokedexScan$removeEffectivenessWidget();
         cobblemonFullPokedexScan$addEffectivenessWidget(screen);
+        ci.cancel();
     }
 
     @Unique
