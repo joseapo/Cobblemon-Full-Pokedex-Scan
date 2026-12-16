@@ -54,7 +54,16 @@ public final class ClientProgressSnapshot {
     }
 
     public boolean hasScannedForm(String speciesId, java.util.Collection<String> unlockForms) {
-        return scanned.stream().anyMatch(key -> key.speciesId().equals(speciesId)
+        return hasForm(scanned, speciesId, unlockForms);
+    }
+
+    public boolean hasCaughtForm(String speciesId, java.util.Collection<String> unlockForms) {
+        return hasForm(caught, speciesId, unlockForms);
+    }
+
+    private static boolean hasForm(Set<PokemonResearchKey> entries, String speciesId,
+                                   java.util.Collection<String> unlockForms) {
+        return entries.stream().anyMatch(key -> key.speciesId().equals(speciesId)
                 && unlockForms.stream().anyMatch(form -> key.formId().equalsIgnoreCase(form)));
     }
 
