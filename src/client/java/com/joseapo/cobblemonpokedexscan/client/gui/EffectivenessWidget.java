@@ -31,8 +31,6 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
         Objects.requireNonNull(typeIds, "typeIds");
         Objects.requireNonNull(view, "view");
         List<String> lines = new ArrayList<>();
-        lines.add(translated(ROOT + "damage_note"));
-
         if (typeIds.isEmpty()) {
             lines.add("");
             lines.add(translated(ROOT + "unknown"));
@@ -41,12 +39,8 @@ public final class EffectivenessWidget extends InfoTextScrollWidget {
 
         TypeEffectivenessPanelModel model = TypeEffectivenessPanelModel.fromTypeIds(typeIds);
         if (view == View.DAMAGE_RECEIVED) {
-            lines.add("");
-            lines.add(translated(ROOT + "damage_received"));
             appendGroups(lines, model.defensiveGroups(), false);
         } else {
-            lines.add("");
-            lines.add(translated(ROOT + "damage_dealt"));
             for (TypeEffectivenessPanelModel.OffensiveSection section : model.offensiveSections()) {
                 lines.add(translated(ROOT + "attacks_of_type") + ": "
                         + translated(TYPE_ROOT + section.attackingTypeId()));
