@@ -53,7 +53,7 @@ class TypeEffectivenessViewModelTest {
                 groups.get(0).multiplier());
         assertEquals(List.of("fire"), groups.get(0).entries().stream()
                 .map(TypeEffectivenessViewModel.TypeEntry::typeId).toList());
-        assertEquals(TypeEffectivenessCalculator.Multiplier.DOUBLE,
+        assertEquals(TypeEffectivenessCalculator.Multiplier.NORMAL,
                 groups.get(1).multiplier());
         assertEquals(List.of("flying"), groups.get(1).entries().stream()
                 .map(TypeEffectivenessViewModel.TypeEntry::typeId).toList());
