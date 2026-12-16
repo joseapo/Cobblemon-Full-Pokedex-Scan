@@ -68,6 +68,23 @@ public abstract class PokedexEffectivenessTabMixin {
     @Inject(method = "displaytabInfoElement", at = @At("HEAD"), cancellable = true)
     private void cobblemonFullPokedexScan$displayEffectivenessTab(
             int tabIndex, boolean update, CallbackInfo ci) {
+        // Cobblemon may select an entry with no encountered forms on a fresh Pokédex.
+        // Its native display method calls caughtForms.contains(selectedForm), which
+        // throws when selectedForm is null. Keep a harmless display-form fallback;
+        // native knowledge gates still decide what information is visible.
+        if (selectedForm == null && selectedEntry != null) {
+            PokedexForm fallbackForm = selectedEntry.getForms().stream()
+                    .findFirst()
+                    .orElseGet(PokedexForm::new);
+            if (selectedEntry.getForms().isEmpty()) {
+                Species fallbackSpecies = PokemonSpecies.getByIdentifier(selectedEntry.getSpeciesId());
+                if (fallbackSpecies != null && fallbackSpecies.getStandardForm() != null) {
+                    fallbackForm.setDisplayForm(fallbackSpecies.getStandardForm().getName());
+                }
+            }
+            selectedForm = fallbackForm;
+        }
+
         cobblemonFullPokedexScan$removeEffectivenessWidget();
         if (tabIndex != cobblemonFullPokedexScan$effectivenessTabIndex
                 || cobblemonFullPokedexScan$effectivenessTabIndex < 0) return;
