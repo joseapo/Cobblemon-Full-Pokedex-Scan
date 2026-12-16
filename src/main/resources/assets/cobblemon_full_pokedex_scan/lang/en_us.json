@@ -35,12 +35,5 @@
   "effectiveness.cobblemon_full_pokedex_scan.description.1x": "Damage equals the usual amount.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "Damage equals half the usual amount.",
   "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "Damage equals one quarter of the usual amount.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Damage is reduced to zero.",
-  "screen.cobblemon_full_pokedex_scan.moves.level": "Level %s",
-  "screen.cobblemon_full_pokedex_scan.moves.type": "Type",
-  "screen.cobblemon_full_pokedex_scan.moves.category": "Category",
-  "screen.cobblemon_full_pokedex_scan.moves.power": "Power",
-  "screen.cobblemon_full_pokedex_scan.moves.accuracy": "Accuracy",
-  "screen.cobblemon_full_pokedex_scan.moves.pp": "PP (base/max)",
-  "screen.cobblemon_full_pokedex_scan.moves.empty": "This Pokémon has no registered level-up moves."
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Damage is reduced to zero."
 }
