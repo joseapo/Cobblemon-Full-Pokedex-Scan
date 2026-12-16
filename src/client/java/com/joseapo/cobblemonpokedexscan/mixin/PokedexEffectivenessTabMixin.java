@@ -150,7 +150,7 @@ public abstract class PokedexEffectivenessTabMixin {
         cobblemonFullPokedexScan$dealtButton = ButtonWidget.builder(
                 net.minecraft.text.Text.translatable("screen.cobblemon_full_pokedex_scan.types.damage_dealt_tab"),
                 button -> cobblemonFullPokedexScan$selectView(EffectivenessWidget.View.DAMAGE_DEALT)
-        ).dimensions(x + 88, y - 24, 84, 18).build();
+        ).dimensions(x + 88, y - 14, 84, 18).build();
 
         ScreenWidgetAccessor accessor = (ScreenWidgetAccessor) (Object) screen;
         accessor.cobblemonFullPokedexScan$addWidget(cobblemonFullPokedexScan$receivedButton);
@@ -201,12 +201,13 @@ public abstract class PokedexEffectivenessTabMixin {
             String targetFormName = evolution.getResult().getForm();
             String key = targetId.toLowerCase(java.util.Locale.ROOT) + ":"
                     + (targetFormName == null ? "" : targetFormName.toLowerCase(java.util.Locale.ROOT));
-            if (!uniqueTargets.add(key)) continue;
+            if (uniqueTargets.contains(key)) continue;
             Species target = null;
             Identifier identifier = Identifier.tryParse(targetId);
             if (identifier != null) target = PokemonSpecies.getByIdentifier(identifier);
             if (target == null) target = PokemonSpecies.getByName(targetId);
             if (target == null) continue;
+            uniqueTargets.add(key);
             FormData targetForm = targetFormName == null
                     ? target.getStandardForm() : target.getFormByName(targetFormName);
             java.util.Set<String> nextTypes = new java.util.LinkedHashSet<>(PokemonTypeAdapter.getTypeIds(targetForm.getTypes()));
