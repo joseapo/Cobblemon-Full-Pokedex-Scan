@@ -16,7 +16,7 @@ import java.util.List;
 /** Adds scanned forms only to the native Pokédex screen's temporary view. */
 @Mixin(AbstractPokedexManager.class)
 public abstract class AbstractPokedexManagerMixin {
-    @Inject(method = "getEncounteredForms", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getEncounteredForms", at = @At("RETURN"), cancellable = true, remap = false)
     private void cobblemonFullPokedexScan$includeScannedEncounteredForms(
             PokedexEntry entry, CallbackInfoReturnable<List<PokedexForm>> cir) {
         if (MinecraftClient.getInstance().currentScreen instanceof PokedexGUI) {
@@ -24,7 +24,7 @@ public abstract class AbstractPokedexManagerMixin {
         }
     }
 
-    @Inject(method = "getCaughtForms", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getCaughtForms", at = @At("RETURN"), cancellable = true, remap = false)
     private void cobblemonFullPokedexScan$includeScannedCaughtForms(
             PokedexEntry entry, CallbackInfoReturnable<List<PokedexForm>> cir) {
         if (MinecraftClient.getInstance().currentScreen instanceof PokedexGUI) {
