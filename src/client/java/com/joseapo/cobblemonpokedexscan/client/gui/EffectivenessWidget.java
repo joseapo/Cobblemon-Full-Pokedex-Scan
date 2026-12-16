@@ -1,7 +1,6 @@
 package com.joseapo.cobblemonpokedexscan.client.gui;
 
 import com.cobblemon.mod.common.client.gui.pokedex.widgets.InfoTextScrollWidget;
-import com.cobblemon.mod.common.client.gui.pokedex.widgets.InfoTextScrollWidget;
 import com.joseapo.cobblemonpokedexscan.type.TypeEffectivenessPanelModel;
 import com.joseapo.cobblemonpokedexscan.type.TypeEffectivenessViewModel;
 import net.minecraft.text.Text;
