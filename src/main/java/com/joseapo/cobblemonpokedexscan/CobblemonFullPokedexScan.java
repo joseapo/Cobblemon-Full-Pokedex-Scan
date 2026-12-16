@@ -3,6 +3,7 @@ package com.joseapo.cobblemonpokedexscan;
 import com.joseapo.cobblemonpokedexscan.data.PlayerProgressService;
 import com.joseapo.cobblemonpokedexscan.event.PokemonScanEventHandler;
 import com.joseapo.cobblemonpokedexscan.event.PokemonAcquisitionEventHandler;
+import com.joseapo.cobblemonpokedexscan.network.ProgressSyncNetworking;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,7 @@ public final class CobblemonFullPokedexScan implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ProgressSyncNetworking.register();
         PlayerProgressService.register();
         PokemonScanEventHandler.register();
         PokemonAcquisitionEventHandler.register();
