@@ -30,10 +30,10 @@
   "effectiveness.cobblemon_full_pokedex_scan.group.0_5x": "½× damage",
   "effectiveness.cobblemon_full_pokedex_scan.group.0_25x": "¼× damage",
   "effectiveness.cobblemon_full_pokedex_scan.group.0x": "No damage",
-  "effectiveness.cobblemon_full_pokedex_scan.description.4x": "Deals four times the usual damage.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.2x": "Deals twice the usual damage.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.1x": "Deals the usual amount of damage.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "Deals half the usual damage.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "Deals one quarter of the usual damage.",
-  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "This type deals no damage."
+  "effectiveness.cobblemon_full_pokedex_scan.description.4x": "Damage equals four times the usual amount.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.2x": "Damage equals twice the usual amount.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.1x": "Damage equals the usual amount.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0_5x": "Damage equals half the usual amount.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0_25x": "Damage equals one quarter of the usual amount.",
+  "effectiveness.cobblemon_full_pokedex_scan.description.0x": "Damage is reduced to zero."
 }
