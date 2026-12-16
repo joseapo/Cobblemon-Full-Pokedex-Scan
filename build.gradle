@@ -32,7 +32,16 @@ dependencies {
     // The Kotlin runtime is supplied by Cobblemon at game runtime; this is compile-only.
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
 
+    // Mixin annotations and refmap generation for the client GUI integration.
+    annotationProcessor "net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7"
+
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.0"
+}
+
+loom {
+    mixin {
+        defaultRefmapName = "cobblemon-full-pokedex-scan-refmap.json"
+    }
 }
 
 processResources {
